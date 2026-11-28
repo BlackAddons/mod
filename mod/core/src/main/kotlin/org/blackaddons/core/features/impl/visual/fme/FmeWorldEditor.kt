@@ -29,13 +29,14 @@ internal class FmeWorldEditor(
     private val activeScope: () -> FmeScope,
     private val selectedBlockId: () -> String,
     private val selectedProperties: () -> Map<String, String>,
+    private val selectedShape: () -> FmeShape,
     private val anyBlock: () -> Boolean,
     private val scopeLabel: (FmeScope) -> String,
     private val renderIndex: () -> FmeRenderIndex,
     private val blockEntry: (String) -> BlockCatalogEntry?,
     private val snapshot: () -> FmeSnapshot,
     private val beforeMutation: () -> Unit,
-    private val selectBlockState: (String, Map<String, String>) -> Boolean,
+    private val selectBlockState: (String, Map<String, String>, FmeShape) -> Boolean,
     private val onReplacementChanged: (FmeSnapshot) -> Unit,
 ) {
     fun handleClick(button: Int) {
@@ -63,11 +64,11 @@ internal class FmeWorldEditor(
         )
         val shown = if (target.ghost) target.blockId else appearance?.blockId ?: target.blockId
         if (!withState) {
-            selectBlockState(shown, emptyMap())
+            selectBlockState(shown, emptyMap(), FmeShape.AUTO)
             return
         }
         val real = if (target.ghost) emptyMap() else Platform.world.blockProperties(target.pos.x, target.pos.y, target.pos.z)
-        selectBlockState(shown, real + appearance?.properties.orEmpty())
+        selectBlockState(shown, real + appearance?.properties.orEmpty(), FmeShape.of(appearance?.preserveShape))
     }
 
     /** In a dungeon, only the boss room counts as a location. */
@@ -157,7 +158,13 @@ internal class FmeWorldEditor(
         val name = selected.substringAfter(':').split('_').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
         val scope = scopeLabel(activeScope())
         val mode = if (anyBlock()) tr("any_block", "Any block") else null
-        val state = selectedProperties().entries.joinToString(", ") { "${it.key}=${it.value}" }.takeIf(String::isNotEmpty)
+        val shape = when (selectedShape()) {
+            FmeShape.AUTO -> null
+            FmeShape.PRESERVE -> "${tr("block_shape", "Block shape")}: ${tr("shape_preserve", "Preserve")}"
+            FmeShape.REPLACE -> "${tr("block_shape", "Block shape")}: ${tr("shape_replace", "Replace")}"
+        }
+        val state = (selectedProperties().entries.map { "${it.key}=${it.value}" } + listOfNotNull(shape))
+            .joinToString(", ").takeIf(String::isNotEmpty)
         val nameW = Render.textWidth(name, Theme.FONT_SMALL, Fonts.medium)
         val scopeW = Render.textWidth(scope, Theme.FONT_SMALL, Fonts.regular)
         val modeW = mode?.let { Render.textWidth(it, Theme.FONT_SMALL, Fonts.medium) } ?: 0f
@@ -224,6 +231,7 @@ internal class FmeWorldEditor(
                 sourceBlockId = target.source(),
                 blockId = blockId, ghost = target.ghost, updatedAt = System.currentTimeMillis(),
                 properties = properties,
+                preserveShape = selectedShape().preserve,
             )
             FmeScope.DUNGEON -> {
                 val room = roomAt(target.pos.x, target.pos.z) ?: return false
@@ -235,6 +243,7 @@ internal class FmeWorldEditor(
                     sourceBlockId = target.source(),
                     blockId = blockId, ghost = target.ghost, updatedAt = System.currentTimeMillis(),
                     properties = Platform.world.rotateProperties(blockId, properties, -transform.quarterTurns),
+                    preserveShape = selectedShape().preserve,
                 )
             }
         }

@@ -202,7 +202,7 @@ internal class FmeStorage(
         positionEdits = positions
             .sortedWith(compareBy(
                 { it.key.scope }, { it.key.scopeKey }, { it.key.sourceBlockId }, { it.key.blockId },
-                { it.key.ghost }, { it.key.tintRgb }, { it.key.enabled }, { it.key.properties.toString() },
+                { it.key.ghost }, { it.key.tintRgb }, { it.key.enabled }, { it.key.properties.toString() }, { it.key.preserveShape },
             ))
             .map { it.stored() },
         typeRules = types
@@ -318,6 +318,7 @@ internal class FmeStorage(
         val enabled: Boolean? = null,
         val updatedAt: Long? = null,
         val state: JsonObject? = null,
+        val preserveShape: Boolean? = null,
         val cells: List<String>? = null,
         val positions: List<StoredPosition>? = null,
     ) {
@@ -334,6 +335,7 @@ internal class FmeStorage(
                 tintRgb = parseTint(tint) ?: DEFAULT_TINT_RGB,
                 enabled = enabled ?: true,
                 properties = state?.let(::parseFmeProperties).orEmpty(),
+                preserveShape = preserveShape,
             )
             val rules = positions.orEmpty()
                 .groupBy { it.state?.let(::parseFmeProperties).orEmpty() }
@@ -368,6 +370,7 @@ internal class FmeStorage(
         val enabled: Boolean? = null,
         val updatedAt: Long? = null,
         val state: JsonObject? = null,
+        val preserveShape: Boolean? = null,
     ) {
         fun replacement(profileId: String): FmeTypeReplacement? {
             val parsedScope = scope?.let { runCatching { FmeScope.valueOf(it) }.getOrNull() } ?: return null
@@ -383,6 +386,7 @@ internal class FmeStorage(
                 enabled = enabled ?: true,
                 updatedAt = updatedAt ?: 0L,
                 properties = state?.let(::parseFmeProperties).orEmpty(),
+                preserveShape = preserveShape,
             )
         }
     }
@@ -397,6 +401,7 @@ internal class FmeStorage(
         enabled = key.enabled.takeUnless { it },
         updatedAt = updatedAt.takeUnless { it == 0L },
         state = key.properties.takeIf(Map<String, String>::isNotEmpty)?.let(::fmePropertiesJson),
+        preserveShape = key.preserveShape,
         cells = buildList {
             cells.forEachBox { minX, minY, minZ, maxX, maxY, maxZ ->
                 add(if (minX == maxX && minY == maxY && minZ == maxZ) "$minX,$minY,$minZ" else "$minX,$minY,$minZ,$maxX,$maxY,$maxZ")
@@ -413,6 +418,7 @@ internal class FmeStorage(
         enabled = enabled.takeUnless { it },
         updatedAt = updatedAt.takeUnless { it == 0L },
         state = properties.takeIf(Map<String, String>::isNotEmpty)?.let(::fmePropertiesJson),
+        preserveShape = preserveShape,
     )
 
     private class CellBudget {

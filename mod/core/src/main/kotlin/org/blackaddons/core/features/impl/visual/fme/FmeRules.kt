@@ -23,7 +23,14 @@ internal class FmeRules(
     fun groups(scope: FmeScope, scopeKey: String): List<FmeManagedGroup> = groups(scope)
         .filter { it.scopeKey == scopeKey }
 
-    fun setTypeReplacement(scope: FmeScope, scopeKey: String, from: String, to: String, properties: Map<String, String>): Boolean {
+    fun setTypeReplacement(
+        scope: FmeScope,
+        scopeKey: String,
+        from: String,
+        to: String,
+        properties: Map<String, String>,
+        preserveShape: Boolean? = null,
+    ): Boolean {
         cancelPendingTint()
         if (scope != FmeScope.GLOBAL && scopeKey.isBlank()) return false
         val anyTint = from == FME_ANY_SOURCE && to == FME_ANY_SOURCE
@@ -39,6 +46,7 @@ internal class FmeRules(
                 enabled = existing?.enabled ?: true,
                 updatedAt = System.currentTimeMillis(),
                 properties = properties,
+                preserveShape = preserveShape,
             ),
         )
         if (!changed) return false
@@ -159,14 +167,15 @@ internal class FmeRules(
         return true
     }
 
-    fun setProperties(group: FmeManagedGroup, change: (Map<String, String>) -> Map<String, String>): Boolean {
+    /** A null [shape] keeps each rule's own. */
+    fun setProperties(group: FmeManagedGroup, shape: FmeShape? = null, change: (Map<String, String>) -> Map<String, String>): Boolean {
         cancelPendingTint()
         val before = snapshot()
         val changed = when (group.kind) {
             FmeManagedKind.TYPE -> group.typeKey?.let { key ->
-                typeReplacements.get(key)?.let { typeReplacements.updateProperties(key, change(it.properties)) }
+                typeReplacements.get(key)?.let { typeReplacements.updateProperties(key, change(it.properties), shape) }
             } == true
-            FmeManagedKind.POSITION -> replacements.updateProperties(group.ruleKeys) { change(it.properties) }
+            FmeManagedKind.POSITION -> replacements.updateProperties(group.ruleKeys, shape) { change(it.properties) }
         }
         if (!changed) return false
         invalidate()
@@ -200,6 +209,7 @@ internal class FmeRules(
                 sourceBlockId = group.sourceBlockId, blockId = group.blockId,
                 tintRgb = group.tintRgb, enabled = group.enabled, updatedAt = System.currentTimeMillis(),
                 properties = group.typeKey?.let(typeReplacements::get)?.properties.orEmpty(),
+                preserveShape = group.typeKey?.let(typeReplacements::get)?.preserveShape,
             ),
         )
         if (move) group.typeKey?.let(typeReplacements::remove)
@@ -276,7 +286,7 @@ internal class FmeRules(
             )
         }
         val positions = replacements.rules(profileId(), scope)
-            .groupBy { it.key.copy(properties = emptyMap()) }
+            .groupBy { it.key.copy(properties = emptyMap(), preserveShape = null) }
             .map { (first, grouped) ->
                 FmeManagedGroup(
                     kind = FmeManagedKind.POSITION, scope = first.scope, scopeKey = first.scopeKey,

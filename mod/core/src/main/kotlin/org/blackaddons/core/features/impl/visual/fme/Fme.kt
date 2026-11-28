@@ -77,6 +77,7 @@ object Fme : Feature(
             activeScope = ::activeScope,
             selectedBlockId = ::selectedBlockId,
             selectedProperties = ::selectedProperties,
+            selectedShape = ::selectedBlockShape,
             anyBlock = ::isAnyBlockMode,
             scopeLabel = ::currentScopeLabel,
             renderIndex = { renderIndex },
@@ -122,6 +123,7 @@ object Fme : Feature(
         .withDescription("In Edit Mode, reapply the last undone FME edit.")
     private val selectedBlock by string("Selected Block", "minecraft:stone", maxLength = 128).hidden()
     private val selectedState by string("Selected State", "", maxLength = 512).hidden()
+    private val selectedShape by string("Selected Shape", FmeShape.AUTO.name, maxLength = 16).hidden()
     private val editScopeSetting by string("Edit Scope", FmeScope.LOCATION.name, maxLength = 16).hidden()
     private val anyBlockMode by boolean("Any Block").hidden()
 
@@ -228,17 +230,22 @@ object Fme : Feature(
     }
 
     /** Pinned properties override placement. Ones the block doesn't have get dropped. */
-    fun selectBlockState(id: String, properties: Map<String, String>): Boolean {
+    fun selectBlockState(id: String, properties: Map<String, String>): Boolean = selectBlockState(id, properties, FmeShape.AUTO)
+
+    internal fun selectBlockState(id: String, properties: Map<String, String>, shape: FmeShape): Boolean {
         val normalized = normalizeBlockId(id)
         if (normalized !in knownBlockIds) return false
         val names = Platform.world.blockStateProperties(normalized).mapTo(HashSet()) { it.name }
         selectedBlock.value = normalized
         selectedState.value = formatFmeState(properties.filterKeys(names::contains))
+        selectedShape.value = shape.name
         Platform.config.save()
         return true
     }
 
     fun selectedProperties(): Map<String, String> = parseFmeState(selectedState.value)
+
+    internal fun selectedBlockShape(): FmeShape = FmeShape.entries.firstOrNull { it.name == selectedShape.value } ?: FmeShape.AUTO
 
     fun isEditMode(): Boolean = editMode.value
 
@@ -398,7 +405,8 @@ object Fme : Feature(
         from: String,
         to: String,
         properties: Map<String, String> = emptyMap(),
-    ): Boolean = rules.setTypeReplacement(scope, scopeKey, normalizeBlockId(from), normalizeBlockId(to), properties)
+        preserveShape: Boolean? = null,
+    ): Boolean = rules.setTypeReplacement(scope, scopeKey, normalizeBlockId(from), normalizeBlockId(to), properties, preserveShape)
 
     fun clearReplacements(): Int = rules.clearProfile()
 
@@ -488,9 +496,15 @@ object Fme : Feature(
         return stored.map { Platform.world.rotateProperties(group.blockId, it, turns) }.distinct()
     }
 
-    internal fun setGroupState(group: FmeManagedGroup, edits: Map<String, String?>): Boolean {
+    internal fun groupShapes(group: FmeManagedGroup): List<FmeShape> = when (group.kind) {
+        FmeManagedKind.TYPE -> listOf(FmeShape.of(group.typeKey?.let(typeReplacements::get)?.preserveShape))
+        FmeManagedKind.POSITION -> group.ruleKeys.map { FmeShape.of(it.preserveShape) }.distinct()
+    }
+
+    /** A null [shape] keeps each rule's own. */
+    internal fun setGroupState(group: FmeManagedGroup, edits: Map<String, String?>, shape: FmeShape? = null): Boolean {
         val turns = storedTurns(group)
-        return rules.setProperties(group) { stored ->
+        return rules.setProperties(group, shape) { stored ->
             val world = Platform.world.rotateProperties(group.blockId, stored, turns).withFmeEdits(edits)
             Platform.world.rotateProperties(group.blockId, world, -turns)
         }

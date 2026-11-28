@@ -75,9 +75,10 @@ internal data class FmeReplacement(
     val enabled: Boolean = true,
     val updatedAt: Long = 0L,
     val properties: Map<String, String> = emptyMap(),
+    val preserveShape: Boolean? = null,
 ) {
     val ruleKey: FmeRuleKey
-        get() = FmeRuleKey(profileId, scope, scopeKey, sourceBlockId, blockId, ghost, tintRgb, enabled, properties)
+        get() = FmeRuleKey(profileId, scope, scopeKey, sourceBlockId, blockId, ghost, tintRgb, enabled, properties, preserveShape)
 }
 
 internal data class FmeRuleKey(
@@ -91,9 +92,11 @@ internal data class FmeRuleKey(
     val enabled: Boolean = true,
     /** Non-default state. Room edits keep it room-local. */
     val properties: Map<String, String> = emptyMap(),
+    /** Null follows the Preserve Block Shape setting. */
+    val preserveShape: Boolean? = null,
 ) {
     fun at(x: Int, y: Int, z: Int, updatedAt: Long) = FmeReplacement(
-        profileId, scope, scopeKey, x, y, z, sourceBlockId, blockId, ghost, tintRgb, enabled, updatedAt, properties,
+        profileId, scope, scopeKey, x, y, z, sourceBlockId, blockId, ghost, tintRgb, enabled, updatedAt, properties, preserveShape,
     )
 
     fun sameContext(other: FmeRuleKey): Boolean =
@@ -192,8 +195,9 @@ internal class FmeReplacementStore {
     fun updateBlock(keys: Set<FmeRuleKey>, blockId: String, pinned: Map<String, String> = emptyMap()): Boolean =
         rekey(keys) { it.copy(blockId = blockId, properties = it.properties + pinned) }
 
-    fun updateProperties(keys: Set<FmeRuleKey>, change: (FmeRuleKey) -> Map<String, String>): Boolean =
-        rekey(keys) { it.copy(properties = change(it)) }
+    /** A null [shape] keeps each rule's own. */
+    fun updateProperties(keys: Set<FmeRuleKey>, shape: FmeShape? = null, change: (FmeRuleKey) -> Map<String, String>): Boolean =
+        rekey(keys) { it.copy(properties = change(it), preserveShape = if (shape == null) it.preserveShape else shape.preserve) }
 
     fun snapshot(): Map<FmeRuleKey, FmePositionRule> = rules
 
@@ -237,6 +241,7 @@ internal data class FmeTypeReplacement(
     val enabled: Boolean = true,
     val updatedAt: Long = 0L,
     val properties: Map<String, String> = emptyMap(),
+    val preserveShape: Boolean? = null,
 ) {
     val key get() = FmeTypeKey(profileId, scope, scopeKey, sourceBlockId)
 }
@@ -294,10 +299,12 @@ internal class FmeTypeReplacementStore {
         return true
     }
 
-    fun updateProperties(key: FmeTypeKey, properties: Map<String, String>): Boolean {
+    /** A null [shape] keeps the rule's own. */
+    fun updateProperties(key: FmeTypeKey, properties: Map<String, String>, shape: FmeShape? = null): Boolean {
         val existing = values[key] ?: return false
-        if (existing.properties == properties) return false
-        values[key] = existing.copy(properties = properties, updatedAt = System.currentTimeMillis())
+        val preserveShape = if (shape == null) existing.preserveShape else shape.preserve
+        if (existing.properties == properties && existing.preserveShape == preserveShape) return false
+        values[key] = existing.copy(properties = properties, preserveShape = preserveShape, updatedAt = System.currentTimeMillis())
         return true
     }
 
@@ -330,11 +337,21 @@ internal class FmeTypeReplacementStore {
             enabled = json.bool("enabled", true),
             updatedAt = json.long("updated"),
             properties = json.get("state")?.takeIf { it.isJsonObject }?.asJsonObject?.let(::parseFmeProperties).orEmpty(),
+            preserveShape = json.get("preserveShape")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean,
         )
     }
 }
 
 internal enum class FmeManagedKind { TYPE, POSITION }
+
+/** A rule's Preserve Block Shape choice; [AUTO] follows the feature setting. */
+internal enum class FmeShape(val preserve: Boolean?) {
+    AUTO(null), PRESERVE(true), REPLACE(false);
+
+    companion object {
+        fun of(preserve: Boolean?): FmeShape = entries.first { it.preserve == preserve }
+    }
+}
 
 internal data class FmeManagedGroup(
     val kind: FmeManagedKind,
@@ -363,6 +380,7 @@ private fun FmeTypeReplacement.toJson() = JsonObject().apply {
     addProperty("enabled", enabled)
     addProperty("updated", updatedAt)
     if (properties.isNotEmpty()) add("state", fmePropertiesJson(properties))
+    preserveShape?.let { addProperty("preserveShape", it) }
 }
 
 private fun parseObject(line: String): JsonObject? = runCatching {

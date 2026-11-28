@@ -248,9 +248,7 @@ internal class FmeScreen : ModalPanel("") {
                 })
             }
             add(ContextMenu.Item(tr("change_tint", "Change tint..."), LucideIcons.settings) { openBlockTint(entry.blockId, anchor) })
-            if (Platform.world.blockStateProperties(entry.blockId).isNotEmpty()) {
-                add(ContextMenu.Item(tr("block_state", "Block state..."), LucideIcons.settings) { openSelectedState(entry.blockId) })
-            }
+            add(ContextMenu.Item(tr("block_state", "Block state..."), LucideIcons.settings) { openSelectedState(entry.blockId) })
             add(ContextMenu.Separator)
             add(ContextMenu.Item(
                 if (favorite) tr("unfavorite", "Remove from favorites") else tr("favorite", "Add to favorites"),
@@ -265,9 +263,11 @@ internal class FmeScreen : ModalPanel("") {
     }
 
     private fun openSelectedState(blockId: String) {
-        val current = if (blockId == Fme.selectedBlockId()) Fme.selectedProperties() else emptyMap()
-        UiManager.push(FmeBlockStateModal(blockId, listOf(current)) { edits ->
-            Fme.selectBlockState(blockId, current.withFmeEdits(edits))
+        val selected = blockId == Fme.selectedBlockId()
+        val current = if (selected) Fme.selectedProperties() else emptyMap()
+        val shape = if (selected) Fme.selectedBlockShape() else FmeShape.AUTO
+        UiManager.push(FmeBlockStateModal(blockId, listOf(current), listOf(shape)) { edits, edited ->
+            Fme.selectBlockState(blockId, current.withFmeEdits(edits), edited ?: shape)
         })
     }
 
@@ -321,9 +321,11 @@ internal class FmeScreen : ModalPanel("") {
             if (group.tintRgb != DEFAULT_TINT_RGB) {
                 add(ContextMenu.Item(tr("reset_tint", "Reset tint"), LucideIcons.rotateCcw) { Fme.setTint(group, DEFAULT_TINT_RGB) })
             }
-            if (!anyTint && Platform.world.blockStateProperties(group.blockId).isNotEmpty()) {
+            if (!anyTint) {
                 add(ContextMenu.Item(tr("edit_state", "Edit state..."), LucideIcons.settings) {
-                    UiManager.push(FmeBlockStateModal(group.blockId, Fme.groupStates(group)) { edits -> Fme.setGroupState(group, edits) })
+                    UiManager.push(FmeBlockStateModal(group.blockId, Fme.groupStates(group), Fme.groupShapes(group)) { edits, shape ->
+                        Fme.setGroupState(group, edits, shape)
+                    })
                 })
             }
             add(ContextMenu.Item(if (group.enabled) tr("disable_rule", "Disable") else tr("enable_rule", "Enable"), if (group.enabled) LucideIcons.eyeOff else LucideIcons.eye) {
@@ -415,7 +417,7 @@ internal class FmeScreen : ModalPanel("") {
         val saved = if (group != null) {
             Fme.setPositionReplacement(group, target, pinned)
         } else {
-            Fme.setTypeReplacement(activeScope, key, source, target, pinned)
+            Fme.setTypeReplacement(activeScope, key, source, target, pinned, Fme.selectedBlockShape().preserve)
         }
         if (!saved) return
         cancelRule()

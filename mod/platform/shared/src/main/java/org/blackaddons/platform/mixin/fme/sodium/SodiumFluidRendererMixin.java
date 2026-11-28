@@ -1,5 +1,7 @@
 package org.blackaddons.platform.mixin.fme.sodium;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
 import net.caffeinemc.mods.sodium.client.model.light.LightPipeline;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadViewMutable;
@@ -8,9 +10,11 @@ import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.ChunkModel
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.material.Material;
 import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.TranslucentGeometryCollector;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.blackaddons.platform.features.impl.visual.fme.FmeBlockRemapper;
@@ -71,5 +75,31 @@ public abstract class SodiumFluidRendererMixin {
         for (int vertex = 0; vertex < this.quadColors.length; vertex++) {
             this.quadColors[vertex] = FmeBlockRemapper.multiplyTint(this.quadColors[vertex], tint);
         }
+    }
+
+    @WrapOperation(
+            method = "isFluidSideExposed",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/block/BlockAndTintGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
+            ),
+            require = 0,
+            remap = false
+    )
+    private BlockState blackaddons$cullSideAgainstFmeTexture(BlockAndTintGetter level, BlockPos pos, Operation<BlockState> original) {
+        return FmeBlockRemapper.fluidNeighbor(original.call(level, pos), pos);
+    }
+
+    @WrapOperation(
+            method = "isFullBlockFluidSideVisible",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/level/BlockGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
+            ),
+            require = 0,
+            remap = false
+    )
+    private BlockState blackaddons$cullFullBlockAgainstFmeTexture(BlockGetter level, BlockPos pos, Operation<BlockState> original) {
+        return FmeBlockRemapper.fluidNeighbor(original.call(level, pos), pos);
     }
 }

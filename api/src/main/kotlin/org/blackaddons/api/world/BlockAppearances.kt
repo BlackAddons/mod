@@ -3,13 +3,15 @@ package org.blackaddons.api.world
 /**
  * Render-only block replacement; everything else sees the original. [properties]: non-default properties, in world
  * space. [reshape]: draw the state even over the same block, so it connects to drawn neighbors instead of only
- * retexturing the real one.
+ * retexturing the real one. [preserveShape]: keep the real block's shape and only retexture it; null follows the
+ * renderer's default.
  */
 data class BlockAppearance(
     val blockId: String,
     val tintRgb: Int = UNTINTED,
     val properties: Map<String, String> = emptyMap(),
     val reshape: Boolean = false,
+    val preserveShape: Boolean? = null,
 ) {
     companion object {
         const val UNTINTED = 0xFFFFFF

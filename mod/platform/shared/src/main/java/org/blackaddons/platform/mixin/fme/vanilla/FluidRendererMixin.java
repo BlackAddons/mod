@@ -1,5 +1,7 @@
 package org.blackaddons.platform.mixin.fme.vanilla;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.core.BlockPos;
@@ -39,5 +41,16 @@ public abstract class FluidRendererMixin {
     )
     private int blackaddons$applyFmeTint(int color) {
         return FmeBlockRemapper.multiplyTint(color, this.blackaddons$fmeTint.get());
+    }
+
+    @WrapOperation(
+        method = "tesselate",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/block/BlockAndTintGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
+        )
+    )
+    private BlockState blackaddons$cullAgainstFmeTexture(BlockAndTintGetter level, BlockPos pos, Operation<BlockState> original) {
+        return FmeBlockRemapper.fluidNeighbor(original.call(level, pos), pos);
     }
 }

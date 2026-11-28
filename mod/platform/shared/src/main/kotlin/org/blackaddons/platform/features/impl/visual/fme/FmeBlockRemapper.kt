@@ -100,7 +100,7 @@ object FmeBlockRemapper {
 
     /* An edit of the same block draws its own state. Retexturing the real one would drop connections and pins. */
     private fun textureOnly(original: BlockState, mapped: BlockState, appearance: BlockAppearance): Boolean =
-        Fme.preserveBlockShape() && !original.isAir && !original.hasBlockEntity() &&
+        (appearance.preserveShape ?: Fme.preserveBlockShape()) && !original.isAir && !original.hasBlockEntity() &&
             !(appearance.reshape && mapped.block === original.block) &&
             !seeThroughOverSolid(original, mapped) && original.renderShape == RenderShape.MODEL &&
             original.fluidState.isEmpty && mapped.fluidState.isEmpty &&
@@ -185,10 +185,25 @@ object FmeBlockRemapper {
     @JvmStatic
     fun seeThroughFace(state: BlockState, neighbor: BlockPos, face: Direction): Boolean {
         val texture = textureStateAt(neighbor.x, neighbor.y, neighbor.z) ?: return false
-        val layer = FmeTextureRemapper.faceFor(texture, face).material?.layer() ?: return false
-        if (layer == ChunkSectionLayer.SOLID) return false
+        if (!seeThrough(texture, face)) return false
         val visual = textureStateAt(neighbor.x + face.stepX, neighbor.y + face.stepY, neighbor.z + face.stepZ) ?: state
         return !visual.skipRendering(texture, face.opposite)
+    }
+
+    /** What fluids cull against: a see-through retexture instead of the real block. Only valid right after the read. */
+    @JvmStatic
+    fun fluidNeighbor(state: BlockState, pos: BlockPos): BlockState = seeThroughTextureAt(pos.x, pos.y, pos.z) ?: state
+
+    /** False keeps a real solid block drawn see-through out of the section visibility graph. */
+    @JvmStatic
+    fun opaqueForVisibility(x: Int, y: Int, z: Int): Boolean = seeThroughTextureAt(x, y, z) == null
+
+    private fun seeThroughTextureAt(x: Int, y: Int, z: Int): BlockState? =
+        textureStateAt(x, y, z)?.takeIf { texture -> Direction.entries.any { seeThrough(texture, it) } }
+
+    private fun seeThrough(texture: BlockState, face: Direction): Boolean {
+        val layer = FmeTextureRemapper.faceFor(texture, face).material?.layer() ?: return false
+        return layer != ChunkSectionLayer.SOLID
     }
 
     /**
