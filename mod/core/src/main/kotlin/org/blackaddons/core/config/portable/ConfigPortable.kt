@@ -6,6 +6,7 @@ import org.blackaddons.api.util.formatTrimmed
 import org.blackaddons.api.util.io.*
 import org.blackaddons.core.config.BlackaddonsConfig
 import org.blackaddons.core.feature.FeatureManager
+import org.blackaddons.core.ui.tab.ClickGuiState
 
 internal object ConfigPortable : PortableKind<Unit>("config") {
     private val tr = PortableImports.tr.scope("config")
@@ -48,7 +49,10 @@ internal object ConfigPortable : PortableKind<Unit>("config") {
             note = if (missing == 0) changes else "${tr("missing", "%d features this game does not have are skipped.", missing)} $changes",
             rows = rows,
             canApply = rows.isNotEmpty(),
-        ) { BlackaddonsConfig.importShared(json) }
+        ) {
+            BlackaddonsConfig.importShared(json)
+            ClickGuiState.clear()
+        }
     }
 
     private fun placement(anchorX: String, anchorY: String, x: Float, y: Float, scaleX: Float, scaleY: Float, font: String) =

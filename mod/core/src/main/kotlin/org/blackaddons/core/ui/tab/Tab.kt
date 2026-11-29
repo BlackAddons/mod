@@ -17,10 +17,12 @@ sealed class Tab {
     open val icon: VectorIcon? = null
 }
 
+/** [id] stays the same across opens and languages, so [ClickGuiState] can find the tab again. */
 internal class ContentTab(
     override val label: String,
     val controller: TabController,
     override val icon: VectorIcon? = null,
+    val id: String,
 ) : Tab()
 
 internal class TriggerTab(

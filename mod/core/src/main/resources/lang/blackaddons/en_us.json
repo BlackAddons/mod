@@ -393,8 +393,8 @@
       }
     },
     "scaling": {
-      "name": "Scaling",
-      "desc": "How large the BlackAddons interface and HUD are drawn.",
+      "name": "Click GUI",
+      "desc": "How the ClickGUI behaves and how large the BlackAddons interface and HUD are drawn.",
       "setting": {
         "auto_scale": {
           "name": "Auto Scale",
@@ -407,6 +407,10 @@
         "hud_scale": {
           "name": "HUD Scale",
           "desc": "Multiplier for every HUD element, on top of the size each one is set to in the HUD editor."
+        },
+        "remember_menu_state": {
+          "name": "Remember Menu State",
+          "desc": "Reopen the menu on the tab, scroll and open rows you left. Off starts fresh each time."
         }
       }
     },

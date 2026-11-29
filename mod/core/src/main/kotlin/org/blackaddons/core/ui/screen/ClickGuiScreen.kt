@@ -16,6 +16,7 @@ import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.containsIgnoreCase
 import org.blackaddons.core.config.BlackaddonsConfig
 import org.blackaddons.core.feature.FeatureManager
+import org.blackaddons.core.features.impl.settings.Scaling
 import org.blackaddons.core.ui.sidebar.Sidebar
 import org.blackaddons.core.ui.tab.*
 
@@ -91,6 +92,7 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
     override fun onShow() {
         // Translated names feed it, and the language might have changed.
         lastQuery = null
+        if (!Scaling.rememberMenuState.value) ClickGuiState.clear()
         tabs.clear()
         tabs.addAll(TabRegistry.buildTabs())
 
@@ -102,17 +104,21 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
                 is HeaderTab, is DividerTab -> Unit
             }
         })
-        sidebar.selectedIndex = tabs.indexOfFirst { it is ContentTab }.coerceAtLeast(0)
-        focus?.let(::showSection)
+        sidebar.show(
+            focus?.let(::showSection)
+                ?: ClickGuiState.tabIndex(tabs)
+                ?: tabs.indexOfFirst { it is ContentTab }.coerceAtLeast(0),
+        )
         // Only once, so coming back from another screen keeps whatever the player opened since.
         focus = null
     }
 
-    private fun showSection(section: FeatureSection) {
+    /** The tab's index, or null when no tab shows [section]'s category. */
+    private fun showSection(section: FeatureSection): Int? {
         val index = tabs.indexOfFirst { it.categoryController()?.category == section.category }
-        if (index < 0) return
-        sidebar.selectedIndex = index
+        if (index < 0) return null
         tabs[index].categoryController()?.focus(section)
+        return index
     }
 
     private fun Tab.categoryController() = (this as? ContentTab)?.controller as? FeatureCategoryTabController
@@ -176,6 +182,7 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
         super.charTyped(typed) || currentController()?.charTyped(typed) == true
 
     override fun onClose() {
+        ClickGuiState.tab = (tabs.getOrNull(sidebar.selectedIndex) as? ContentTab)?.id
         BlackaddonsConfig.save()
     }
 

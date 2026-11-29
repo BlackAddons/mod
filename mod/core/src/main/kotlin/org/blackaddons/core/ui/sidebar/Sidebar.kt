@@ -54,6 +54,17 @@ internal class Sidebar(
 
     // Animates Y directly. Index times a fixed height breaks with mixed row heights.
     private val selectionAnim = Animation(0f, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic)
+
+    /** Set by [show]: the next frame scrolls the selection into view. */
+    private var revealSelected = false
+
+    /** Selects [index] without the slide and scrolls only as far as needed to show it, for opening the GUI. */
+    fun show(index: Int) {
+        selectedIndex = index
+        selectionAnim.set(rowTops[selectedIndex])
+        revealSelected = true
+    }
+
     private val hoverAnims = HashMap<Int, Animation>().apply {
         tabs.indices.forEach { put(it, Animation(0f, Theme.ANIM_HOVER.toLong())) }
     }
@@ -79,6 +90,14 @@ internal class Sidebar(
 
         val areaTop = y + Theme.PADDING
         val areaH = (height - Theme.PADDING * 2f).coerceAtLeast(0f)
+        if (revealSelected) {
+            revealSelected = false
+            val below = rowTops[selectedIndex] + Theme.TAB_HEIGHT - areaH
+            if (below > 0f) {
+                scroll.reset()
+                scroll.scrollTo(below)
+            }
+        }
         // Ends before the strip, so the bar gets its own column.
         scroll.update(x, areaTop, railRight(x, width) - x, areaH, contentHeight)
 

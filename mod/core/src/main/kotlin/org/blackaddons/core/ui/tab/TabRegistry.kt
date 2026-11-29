@@ -32,7 +32,7 @@ internal object TabRegistry {
             category(Categories.Settings)
 
             add(DividerTab)
-            add(ContentTab(I18n.tr("blackaddons.tab.configs"), ConfigsTabController(), LucideIcons.configs))
+            add(ContentTab(I18n.tr("blackaddons.tab.configs"), ConfigsTabController(), LucideIcons.configs, id = "configs"))
             // Without it, the window could only be opened with a command or through its echo's prefix in the game chat.
             add(TriggerTab(I18n.tr("blackaddons.tab.chat"), LucideIcons.messages) { ChatScreen.open() })
             add(TriggerTab(I18n.tr("blackaddons.tab.actions"), LucideIcons.actions) { ActionEditors.open() })
@@ -46,7 +46,7 @@ internal object TabRegistry {
                     },
                 )
             }
-            add(ContentTab(I18n.tr("blackaddons.tab.about"), AboutTabController(), LucideIcons.about))
+            add(ContentTab(I18n.tr("blackaddons.tab.about"), AboutTabController(), LucideIcons.about, id = "about"))
 
             // No rule here, because each addon header draws its own.
             addonGroups().forEach { (addonName, categories) ->
@@ -62,7 +62,7 @@ internal object TabRegistry {
     private fun MutableList<Tab>.category(category: FeatureCategory) {
         if (category.hideWhenEmpty && FeatureManager.byCategory(category).isEmpty()) return
         // translatedLabel, because addon categories have no `blackaddons.category.<id>` key.
-        add(ContentTab(category.translatedLabel, FeatureCategoryTabController(category), category.icon))
+        add(ContentTab(category.translatedLabel, FeatureCategoryTabController(category), category.icon, id = "category:${category.id}"))
     }
 
     internal fun trimDividers(rows: List<Tab>): List<Tab> {

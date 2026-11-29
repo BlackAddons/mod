@@ -5,11 +5,14 @@ import org.blackaddons.api.feature.Feature
 import org.blackaddons.api.feature.annotations.AlwaysActive
 import org.blackaddons.api.ui.UiScaling
 
-/** UI size preferences, always active. Separate screen and HUD multipliers, see [UiScaling]. */
+/**
+ * ClickGUI preferences and UI size, always active. Separate screen and HUD multipliers, see [UiScaling].
+ * TODO: add a global feature id migration, then rename this to ClickGui. For Dream <3.
+ */
 @AlwaysActive
 object Scaling : Feature(
-    description = "How large the BlackAddons interface and HUD are drawn.",
-    name = "Scaling",
+    description = "How the ClickGUI behaves and how large the BlackAddons interface and HUD are drawn.",
+    name = "Click GUI",
 ) {
 
     override val section = Categories.Settings.Appearance
@@ -39,6 +42,9 @@ object Scaling : Feature(
         step = 0.05,
         unit = "x",
     ).withDescription("Multiplier for every HUD element, on top of the size each one is set to in the HUD editor.")
+
+    val rememberMenuState by boolean("Remember Menu State", default = true)
+        .withDescription("Reopen the menu on the tab, scroll and open rows you left. Off starts fresh each time.")
 
     override fun init() {
         // Read at draw time, so a slider resizes what's under it live.

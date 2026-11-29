@@ -33,8 +33,8 @@ internal class FeatureCategoryTabController(
 
     private val rows = mutableMapOf<String, FeatureRow>()
 
-    // Per section, for the life of this controller (rebuilt each time the ClickGUI opens).
-    private val collapsed = mutableSetOf<String>()
+    /** Section ids. A category's set outlives the controller (rebuilt each time the ClickGUI opens), search's doesn't. */
+    private val collapsed = category?.let(ClickGuiState::collapsedIn) ?: mutableSetOf()
     private val collapseAnims = mutableMapOf<String, Animation>()
     private val captionHits = mutableMapOf<String, Rect>()
     private val drawnRows = mutableListOf<FeatureRow>()
@@ -42,6 +42,10 @@ internal class FeatureCategoryTabController(
     // Positions read the eased offset, so clicks during a glide hit what's drawn.
     private val scroll = Scroll().apply {
         trackBottomInset = Theme.RADIUS_LARGE
+        category?.let(ClickGuiState.scroll::get)?.let {
+            reset()
+            scrollTo(it)
+        }
     }
     private val scrollOffset: Float get() = scroll.offset
 
@@ -54,16 +58,18 @@ internal class FeatureCategoryTabController(
     private var lastH = 0f
 
     private fun features() = featuresProvider()
-    private fun rowFor(f: Feature): FeatureRow = rows.getOrPut(f.id) { FeatureRow(f) }
+    private fun rowFor(f: Feature): FeatureRow =
+        rows.getOrPut(f.id) { if (category != null) FeatureRow(f, ClickGuiState.row(f)) else FeatureRow(f) }
     private fun rowWidth() = lastW - rowInset * 2f
 
     private fun blocks(): List<Block> = sectionBlocks(features(), category)
 
     private fun progress(block: Block): Float {
         val key = block.section?.id ?: return 1f
-        // Search opens all sections. Collapsed matches would hide results.
         if (!highlightQuery().isNullOrBlank()) return 1f
-        val anim = collapseAnims[key] ?: return if (key in collapsed) 0f else 1f
+        val target = if (key in collapsed) 0f else 1f
+        val anim = collapseAnims.getOrPut(key) { Animation(target, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic) }
+        anim.animateTo(target)
         return anim.get()
     }
 
@@ -72,14 +78,11 @@ internal class FeatureCategoryTabController(
         collapseAnims.clear()
         collapsed.clear()
         category?.sections?.filter { it != section }?.forEach { collapsed += it.id }
+        scroll.reset()
     }
 
     private fun toggle(section: FeatureSection) {
-        val nowCollapsed = section.id !in collapsed
-        if (nowCollapsed) collapsed += section.id else collapsed -= section.id
-        collapseAnims.getOrPut(section.id) {
-            Animation(if (nowCollapsed) 1f else 0f, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic)
-        }.animateTo(if (nowCollapsed) 0f else 1f)
+        if (!collapsed.add(section.id)) collapsed.remove(section.id)
     }
 
     private fun captionSpace(block: Block, isFirst: Boolean): Float = when {
@@ -114,6 +117,7 @@ internal class FeatureCategoryTabController(
             totalContent += captionSpace(block, i == 0) + bodyHeight(block, rw, query) * progress(block)
         }
         scroll.update(x, y, width, height, totalContent)
+        category?.let { ClickGuiState.scroll[it] = scroll.targetOffset }
 
         Render.pushScissor(x, y, width, height)
 

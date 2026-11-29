@@ -29,15 +29,15 @@ import kotlin.math.cos
  * One feature row: header (name, badge, toggle) and, when open, description and settings. Only owns interactive state.
  * Layout and search are in [FeatureSettings]. A search [query] opens and highlights it.
  */
-internal class FeatureRow(private val feature: Feature) {
+internal class FeatureRow(private val feature: Feature, private val state: RowState = RowState()) {
 
     private val settings = FeatureSettings(feature)
 
-    private var expanded = false
     private val hoverAnim = Animation(0f, Theme.ANIM_HOVER.toLong())
     private val toggleAnim = Animation(if (feature.enabled) 1f else 0f, Theme.ANIM_FAST.toLong(), Easing.easeOutCubic)
-    private val expandAnim = Animation(0f, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic)
-    private val groupExpanded = mutableSetOf<String>()
+
+    /** Starts where [state] is, so a reopened GUI doesn't replay the expand. */
+    private val expandAnim = Animation(if (state.expanded) 1f else 0f, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic)
     private val groupAnims = mutableMapOf<String, Animation>()
 
     // What the last draw placed. Input reads these instead of replaying layout, which drifted during animation.
@@ -53,24 +53,24 @@ internal class FeatureRow(private val feature: Feature) {
     private var wrapKey: Pair<String, Float>? = null
     private var wrappedDescription: List<String> = emptyList()
 
-    private fun isOpen(query: String?): Boolean = expanded || settings.forceOpen(query)
+    private fun isOpen(query: String?): Boolean = state.expanded || settings.forceOpen(query)
+
+    // Animations chase the state, so ClickGuiState.clear() also folds an open GUI.
     private fun groupProgress(group: String, query: String?): Float {
         if (settings.groupForceOpen(group, query)) return 1f
-        val anim = groupAnims[group] ?: return if (group in groupExpanded) 1f else 0f
+        val target = if (group in state.groups) 1f else 0f
+        val anim = groupAnims.getOrPut(group) { Animation(target, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic) }
+        anim.animateTo(target)
         return anim.get()
     }
 
     private fun toggleGroup(group: String) {
-        val nowExpanded = group !in groupExpanded
-        if (nowExpanded) groupExpanded.add(group) else groupExpanded.remove(group)
-        val anim = groupAnims.getOrPut(group) {
-            Animation(if (nowExpanded) 0f else 1f, Theme.ANIM_NORMAL.toLong(), Easing.easeOutCubic)
-        }
-        anim.animateTo(if (nowExpanded) 1f else 0f)
+        if (!state.groups.add(group)) state.groups.remove(group)
     }
 
     private fun expansionProgress(query: String?): Float {
         if (settings.forceOpen(query)) return 1f
+        expandAnim.animateTo(if (state.expanded) 1f else 0f)
         return expandAnim.get()
     }
 
@@ -356,8 +356,7 @@ internal class FeatureRow(private val feature: Feature) {
                 FeatureMenu.entries(feature).takeIf { it.isNotEmpty() }?.let(UiManager::contextMenu)
             } else if (mouse.isLeft) {
                 // A row click (or a locked @AlwaysActive toggle) expands.
-                expanded = !expanded
-                expandAnim.animateTo(if (expanded) 1f else 0f)
+                state.expanded = !state.expanded
             }
             return true
         }

@@ -46,7 +46,10 @@ internal class ConfigsTabController : TabController {
             Row(
                 "blackaddons.configs.reload.label", "blackaddons.configs.reload.button",
                 destructive = true,
-            ) { BlackaddonsConfig.load() },
+            ) {
+                BlackaddonsConfig.load()
+                ClickGuiState.clear()
+            },
             Row(
                 "blackaddons.configs.reset_settings.label", "blackaddons.configs.reset_settings.button",
                 destructive = true, global = true,
@@ -162,6 +165,7 @@ internal class ConfigsTabController : TabController {
 
     private fun resetSettings() {
         FeatureManager.features.forEach(Feature::resetSettings)
+        ClickGuiState.clear()
     }
 
     private fun resetHuds() {
