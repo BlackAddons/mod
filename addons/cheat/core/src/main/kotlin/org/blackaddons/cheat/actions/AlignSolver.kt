@@ -1,13 +1,19 @@
 package org.blackaddons.cheat.actions
 
+import org.blackaddons.api.player.MoveKey
 import org.blackaddons.api.world.Vec3d
+import org.blackaddons.api.world.ViewAngles
 import kotlin.math.IEEErem
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /**
- * ALIGN math: the one or two yaws that reach the target. It's pure, so it runs in tests without Minecraft. The sine
- * table and drag have to match vanilla bit for bit.
+ * ALIGN math: the one or two input ticks that land on the target. It's pure, so it runs in tests without Minecraft.
+ * The sine table, drag and mouse grid have to match vanilla bit for bit.
  */
 internal object AlignSolver {
 
@@ -20,133 +26,85 @@ internal object AlignSolver {
     private const val SIN_SCALE = 10430.378350470453
     private const val DEG_TO_RAD_F = 0.017453292f
 
-    // Coarse grid first, then halving refinement around the best cell.
-    private const val GRID_SIZE = 36
-    private const val REFINE_ITERATIONS = 30
-    private const val INITIAL_STEP_SIZE = 10.0
+    // Without a mouse grid, the finest yaw step that still changes the push.
+    private const val TABLE_STEP_DEGREES = 360f / SIN_TABLE_SIZE
+    // Yaw steps tried around the closed-form yaws.
+    private const val SEARCH_RADIUS = 4
+    // Re-aims that fold the drift the cutoff truncates back into the closed form.
+    private const val CUTOFF_PASSES = 4
 
     private val SIN_TABLE = FloatArray(SIN_TABLE_SIZE) { i ->
         sin(i.toDouble() / SIN_SCALE).toFloat()
+    }
+
+    private val KEY_TURNS = listOf(
+        MoveKey.FORWARD to 0f,
+        MoveKey.LEFT to 90f,
+        MoveKey.RIGHT to -90f,
+        MoveKey.BACKWARD to 180f,
+    )
+
+    /**
+     * Yaws the game can send: [from] plus whole [step]s (the mouse grid), any yaw when [step] is 0. [turnKeys] lets a
+     * strafe or back key carry the move so the look turns less.
+     */
+    data class YawGrid(val from: Float, val step: Float, val turnKeys: Boolean)
+
+    /** One input tick as the game runs it: the look yaw sent and the key held. */
+    data class Heading(val lookYaw: Float, val key: MoveKey)
+
+    data class SnapSolution(val first: Heading, val second: Heading?, val error: Double)
+
+    private class Body(var x: Double, var z: Double, var vx: Double, var vz: Double) {
+        fun tick(push: Heading?, acceleration: Double, friction: Double) {
+            if (vx * vx + vz * vz < MIN_MOVEMENT_DISTANCE_SQR) {
+                vx = 0.0
+                vz = 0.0
+            }
+            if (push != null) {
+                val (ux, uz) = unit(push)
+                vx += acceleration * ux
+                vz += acceleration * uz
+            }
+            x += vx
+            z += vz
+            vx *= friction
+            vz *= friction
+        }
+
+        fun rest(friction: Double) {
+            while (vx * vx + vz * vz >= MIN_MOVEMENT_DISTANCE_SQR) tick(null, 0.0, friction)
+        }
+
+        fun copy() = Body(x, z, vx, vz)
     }
 
     fun predictedPath(
         sx: Double, sz: Double, sy: Double,
         vx: Double, vz: Double,
         aWalk: Double, f: Double,
-        yaw1: Float, yaw2: Float,
+        first: Heading, second: Heading?,
     ): ArrayList<Vec3d> {
-        val list = ArrayList<Vec3d>()
-        list.add(Vec3d(sx, sy, sz))
-
-        var v1x = vx
-        var v1z = vz
-        if (v1x * v1x + v1z * v1z < MIN_MOVEMENT_DISTANCE_SQR) {
-            v1x = 0.0
-            v1z = 0.0
+        val body = Body(sx, sz, vx, vz)
+        val list = arrayListOf(Vec3d(sx, sy, sz))
+        for (push in listOfNotNull(first, second)) {
+            body.tick(push, aWalk, f)
+            list.add(Vec3d(body.x, sy, body.z))
         }
-        v1x += aWalk * yawUnitX(yaw1)
-        v1z += aWalk * yawUnitZ(yaw1)
-        val x1 = sx + v1x
-        val z1 = sz + v1z
-        list.add(Vec3d(x1, sy, z1))
-
-        if (yaw2.isNaN()) {
-            val (driftX, driftZ) = driftVector(v1x * f, v1z * f, f)
-            list.add(Vec3d(x1 + driftX, sy, z1 + driftZ))
-            return list
-        }
-
-        var v2x = v1x * f
-        var v2z = v1z * f
-        if (v2x * v2x + v2z * v2z < MIN_MOVEMENT_DISTANCE_SQR) {
-            v2x = 0.0
-            v2z = 0.0
-        }
-        v2x += aWalk * yawUnitX(yaw2)
-        v2z += aWalk * yawUnitZ(yaw2)
-        val x2 = x1 + v2x
-        val z2 = z1 + v2z
-        list.add(Vec3d(x2, sy, z2))
-
-        val (driftX, driftZ) = driftVector(v2x * f, v2z * f, f)
-        list.add(Vec3d(x2 + driftX, sy, z2 + driftZ))
-
+        body.rest(f)
+        list.add(Vec3d(body.x, sy, body.z))
         return list
     }
-
-    data class SnapSolution(val yaw1: Float, val yaw2: Float, val error: Double)
-
-    private data class YawPairResult(val yaw1: Float, val yaw2: Float, val error: Double)
-
-    private data class YawResult(val yaw: Float, val error: Double)
 
     fun solveSnap(
         sx: Double, sz: Double, vx: Double, vz: Double,
         tx: Double, tz: Double, aWalk: Double, f: Double,
+        grid: YawGrid,
     ): SnapSolution {
-        val pair = solveYawPair(sx, sz, vx, vz, tx, tz, aWalk, aWalk, f)
-        val single = solveSingleYaw(sx, sz, vx, vz, tx, tz, aWalk, f)
-        return if (single.error < pair.error) {
-            SnapSolution(single.yaw, Float.NaN, single.error)
-        } else {
-            SnapSolution(pair.yaw1, pair.yaw2, pair.error)
-        }
-    }
-
-    private fun solveYawPair(
-        sx: Double, sz: Double, vx: Double, vz: Double,
-        tx: Double, tz: Double, a1: Double, a2: Double, f: Double,
-    ): YawPairResult {
-        val stepGrid = 360.0 / GRID_SIZE
-        var bestErr = Double.MAX_VALUE
-        var bestY1 = 0.0
-        var bestY2 = 0.0
-
-        for (i in 0 until GRID_SIZE) {
-            val g1 = -180.0 + i * stepGrid
-            for (j in 0 until GRID_SIZE) {
-                val g2 = -180.0 + j * stepGrid
-                val err = evalYawError(sx, sz, vx, vz, a1, a2, f, g1.toFloat(), g2.toFloat(), tx, tz)
-                if (err < bestErr) {
-                    bestErr = err
-                    bestY1 = g1
-                    bestY2 = g2
-                }
-            }
-        }
-
-        var stepSize = INITIAL_STEP_SIZE
-        for (iter in 0 until REFINE_ITERATIONS) {
-            var improved = false
-            var candY1 = bestY1
-            var candY2 = bestY2
-
-            val scale = stepSize / INITIAL_STEP_SIZE
-            for (d1 in doubleArrayOf(-INITIAL_STEP_SIZE, 0.0, INITIAL_STEP_SIZE)) {
-                for (d2 in doubleArrayOf(-INITIAL_STEP_SIZE, 0.0, INITIAL_STEP_SIZE)) {
-                    if (d1 == 0.0 && d2 == 0.0) continue
-                    val y1c = wrapDegrees(bestY1 + d1 * scale)
-                    val y2c = wrapDegrees(bestY2 + d2 * scale)
-                    val err = evalYawError(sx, sz, vx, vz, a1, a2, f, y1c.toFloat(), y2c.toFloat(), tx, tz)
-                    if (err < bestErr) {
-                        bestErr = err
-                        candY1 = y1c
-                        candY2 = y2c
-                        improved = true
-                    }
-                }
-            }
-
-            if (improved) {
-                bestY1 = candY1
-                bestY2 = candY2
-            }
-
-            stepSize *= 0.5
-            if (stepSize < 1e-6 || bestErr < 1e-16) break
-        }
-
-        return YawPairResult(wrapDegrees(bestY1).toFloat(), wrapDegrees(bestY2).toFloat(), bestErr)
+        val start = Body(sx, sz, vx, vz)
+        val pair = listOf(1, -1).map { solvePair(start, tx, tz, aWalk, f, grid, it) }.minBy { it.error }
+        val single = solveSingle(start, tx, tz, aWalk, f, grid)
+        return if (single.error < pair.error) single else pair
     }
 
     fun correctSecondYaw(
@@ -154,114 +112,134 @@ internal object AlignSolver {
         realVx: Double, realVz: Double,
         targetX: Double, targetZ: Double,
         aWalk: Double, f: Double,
-        fallbackYaw: Float,
-    ): Float {
-        val corrected = solveSingleYaw(realX, realZ, realVx, realVz, targetX, targetZ, aWalk, f)
-        val fallbackError = evalYawError(
-            realX, realZ, realVx, realVz,
-            aWalk, 0.0, f, fallbackYaw, null,
-            targetX, targetZ,
-        )
-        return if (corrected.error < fallbackError) corrected.yaw else fallbackYaw
+        planned: Heading, grid: YawGrid,
+    ): Heading {
+        val start = Body(realX, realZ, realVx, realVz)
+        val corrected = solveSingle(start, targetX, targetZ, aWalk, f, grid)
+        val plannedError = error(start, aWalk, f, planned, null, targetX, targetZ)
+        return if (corrected.error < plannedError) corrected.first else planned
     }
 
-    private fun solveSingleYaw(
-        sx: Double, sz: Double, vx: Double, vz: Double,
-        tx: Double, tz: Double, acceleration: Double, friction: Double,
-    ): YawResult {
-        val stepGrid = 360.0 / GRID_SIZE
-        var bestYaw = 0.0
-        var bestErr = Double.MAX_VALUE
-
-        for (i in 0 until GRID_SIZE) {
-            val g = -180.0 + i * stepGrid
-            val err = evalYawError(sx, sz, vx, vz, acceleration, 0.0, friction, g.toFloat(), null, tx, tz)
-            if (err < bestErr) {
-                bestErr = err
-                bestYaw = g
-            }
-        }
-
-        var stepSize = INITIAL_STEP_SIZE
-        for (iter in 0 until REFINE_ITERATIONS) {
-            var improved = false
-            var candYaw = bestYaw
-            val scale = stepSize / INITIAL_STEP_SIZE
-            for (d in doubleArrayOf(-INITIAL_STEP_SIZE, INITIAL_STEP_SIZE)) {
-                val yc = wrapDegrees(bestYaw + d * scale)
-                val err = evalYawError(sx, sz, vx, vz, acceleration, 0.0, friction, yc.toFloat(), null, tx, tz)
-                if (err < bestErr) {
-                    bestErr = err
-                    candYaw = yc
-                    improved = true
-                }
-            }
-            if (improved) bestYaw = candYaw
-            stepSize *= 0.5
-            if (stepSize < 1e-6 || bestErr < 1e-16) break
-        }
-
-        return YawResult(wrapDegrees(bestYaw).toFloat(), bestErr)
+    /** The look and key that move along [moveYaw], with the look on [grid]. */
+    fun heading(moveYaw: Float, grid: YawGrid): Heading {
+        val keys = if (grid.turnKeys) KEY_TURNS else KEY_TURNS.subList(0, 1)
+        val (key, turn) = keys.minBy { (_, turn) -> abs(ViewAngles.yawDelta(grid.from, moveYaw + turn)) }
+        return Heading(onGrid(ViewAngles.unwrap(moveYaw + turn, near = grid.from), grid), key)
     }
 
-    private fun evalYawError(
-        startX: Double, startZ: Double,
-        vx: Double, vz: Double,
-        a1: Double, a2: Double, f: Double,
-        yaw1: Float, yaw2: Float?,
-        targetX: Double, targetZ: Double,
+    private fun solveSingle(start: Body, tx: Double, tz: Double, aWalk: Double, f: Double, grid: YawGrid): SnapSolution {
+        var seed = heading(0f, grid)
+        var aimX = tx
+        var aimZ = tz
+        repeat(CUTOFF_PASSES) {
+            val (rx, rz) = owed(start, aimX, aimZ, aWalk, f)
+            seed = heading(yawOf(rx, rz), grid)
+            val (lx, lz) = landing(start, aWalk, f, seed, null)
+            aimX += tx - lx
+            aimZ += tz - lz
+        }
+
+        var best = SnapSolution(seed, null, Double.MAX_VALUE)
+        for (i in -SEARCH_RADIUS..SEARCH_RADIUS) {
+            val push = shifted(seed, i, grid)
+            val err = error(start, aWalk, f, push, null, tx, tz)
+            if (err < best.error) best = SnapSolution(push, null, err)
+        }
+        return best
+    }
+
+    // Two unit pushes summing to the owed impulse R sit at angle(R) +- acos(|R| / 2); sign picks the mirror.
+    private fun solvePair(
+        start: Body, tx: Double, tz: Double, aWalk: Double, f: Double, grid: YawGrid, sign: Int,
+    ): SnapSolution {
+        var first = heading(0f, grid)
+        var second = first
+        var aimX = tx
+        var aimZ = tz
+        repeat(CUTOFF_PASSES) {
+            val (rx, rz) = owed(start, aimX, aimZ, aWalk, f)
+            val toward = yawOf(rx, rz)
+            val spread = sign * Math.toDegrees(acos((hypot(rx, rz) / 2.0).coerceAtMost(1.0))).toFloat()
+            first = heading(toward + spread, grid)
+            second = heading(toward - spread, grid.copy(from = first.lookYaw))
+            val (lx, lz) = landing(start, aWalk, f, first, second)
+            aimX += tx - lx
+            aimZ += tz - lz
+        }
+
+        var best = SnapSolution(first, second, Double.MAX_VALUE)
+        for (i in -SEARCH_RADIUS..SEARCH_RADIUS) {
+            val push1 = shifted(first, i, grid)
+            // The second look snaps from wherever the first one landed.
+            val secondGrid = grid.copy(from = push1.lookYaw)
+            for (j in -SEARCH_RADIUS..SEARCH_RADIUS) {
+                val push2 = shifted(second, j, secondGrid)
+                val err = error(start, aWalk, f, push1, push2, tx, tz)
+                if (err < best.error) best = SnapSolution(push1, push2, err)
+            }
+        }
+        return best
+    }
+
+    // Owed impulse in pushes: landing = position + (velocity + aWalk * sum(units)) / (1 - f), cutoff aside.
+    private fun owed(body: Body, aimX: Double, aimZ: Double, aWalk: Double, f: Double): Pair<Double, Double> {
+        val moving = body.vx * body.vx + body.vz * body.vz >= MIN_MOVEMENT_DISTANCE_SQR
+        val vx = if (moving) body.vx else 0.0
+        val vz = if (moving) body.vz else 0.0
+        return ((aimX - body.x) * (1.0 - f) - vx) / aWalk to ((aimZ - body.z) * (1.0 - f) - vz) / aWalk
+    }
+
+    private fun landing(start: Body, aWalk: Double, f: Double, first: Heading, second: Heading?): Pair<Double, Double> {
+        val body = start.copy()
+        body.tick(first, aWalk, f)
+        if (second != null) body.tick(second, aWalk, f)
+        body.rest(f)
+        return body.x to body.z
+    }
+
+    private fun error(
+        start: Body, aWalk: Double, f: Double, first: Heading, second: Heading?, tx: Double, tz: Double,
     ): Double {
-        var v1x = vx
-        var v1z = vz
-        if (v1x * v1x + v1z * v1z < MIN_MOVEMENT_DISTANCE_SQR) {
-            v1x = 0.0
-            v1z = 0.0
-        }
-        v1x += a1 * yawUnitX(yaw1)
-        v1z += a1 * yawUnitZ(yaw1)
-        val x1 = startX + v1x
-        val z1 = startZ + v1z
+        val (x, z) = landing(start, aWalk, f, first, second)
+        return hypot(x - tx, z - tz)
+    }
 
-        if (yaw2 == null) {
-            var curVx = v1x * f
-            var curVz = v1z * f
-            var driftX = 0.0
-            var driftZ = 0.0
-            while (curVx * curVx + curVz * curVz >= MIN_MOVEMENT_DISTANCE_SQR) {
-                driftX += curVx
-                driftZ += curVz
-                curVx *= f
-                curVz *= f
-            }
-            val dx = x1 + driftX - targetX
-            val dz = z1 + driftZ - targetZ
-            return hypot(dx, dz)
-        }
+    private fun shifted(heading: Heading, steps: Int, grid: YawGrid): Heading {
+        val step = if (grid.step > 0f) grid.step else TABLE_STEP_DEGREES
+        return Heading(onGrid(heading.lookYaw + steps * step, grid), heading.key)
+    }
 
-        var v2x = v1x * f
-        var v2z = v1z * f
-        if (v2x * v2x + v2z * v2z < MIN_MOVEMENT_DISTANCE_SQR) {
-            v2x = 0.0
-            v2z = 0.0
-        }
-        v2x += a2 * yawUnitX(yaw2)
-        v2z += a2 * yawUnitZ(yaw2)
-        val x2 = x1 + v2x
-        val z2 = z1 + v2z
+    // shortcut: counts * step can sit one float ulp off MouseGrid's counts * sens * 0.15, far below a table step; pass the raw sens if that ever flips an index that matters.
+    private fun onGrid(yaw: Float, grid: YawGrid): Float {
+        if (grid.step <= 0f) return yaw
+        return grid.from + ((yaw - grid.from) / grid.step).roundToLong() * grid.step
+    }
 
-        var curVx = v2x * f
-        var curVz = v2z * f
-        var driftX = 0.0
-        var driftZ = 0.0
-        while (curVx * curVx + curVz * curVz >= MIN_MOVEMENT_DISTANCE_SQR) {
-            driftX += curVx
-            driftZ += curVz
-            curVx *= f
-            curVz *= f
+    // Forward push along yaw is (-sin, cos).
+    private fun yawOf(x: Double, z: Double): Float = Math.toDegrees(atan2(-x, z)).toFloat()
+
+    // Vanilla getInputVector for the key's (strafe, forward) input.
+    private fun unit(heading: Heading): Pair<Double, Double> {
+        val sin = sinOf(heading.lookYaw)
+        val cos = cosOf(heading.lookYaw)
+        return when (heading.key) {
+            MoveKey.LEFT -> cos to sin
+            MoveKey.RIGHT -> -cos to -sin
+            MoveKey.BACKWARD -> sin to -cos
+            else -> -sin to cos
         }
-        val dx = x2 + driftX - targetX
-        val dz = z2 + driftZ - targetZ
-        return hypot(dx, dz)
+    }
+
+    private fun sinOf(yaw: Float): Double {
+        val radians = (yaw * DEG_TO_RAD_F).toDouble()
+        val idx = (radians * SIN_SCALE).toLong() and SIN_MASK.toLong()
+        return SIN_TABLE[idx.toInt()].toDouble()
+    }
+
+    private fun cosOf(yaw: Float): Double {
+        val radians = (yaw * DEG_TO_RAD_F).toDouble()
+        val idx = (radians * SIN_SCALE + COS_OFFSET).toLong() and SIN_MASK.toLong()
+        return SIN_TABLE[idx.toInt()].toDouble()
     }
 
     fun driftOf(velocity: Double, friction: Double): Double {
@@ -286,18 +264,6 @@ internal object AlignSolver {
             curVz *= friction
         }
         return Pair(driftX, driftZ)
-    }
-
-    private fun yawUnitX(yaw: Float): Double {
-        val radians = (yaw * DEG_TO_RAD_F).toDouble()
-        val idx = (radians * SIN_SCALE).toLong() and SIN_MASK.toLong()
-        return -SIN_TABLE[idx.toInt()].toDouble()
-    }
-
-    private fun yawUnitZ(yaw: Float): Double {
-        val radians = (yaw * DEG_TO_RAD_F).toDouble()
-        val idx = (radians * SIN_SCALE + COS_OFFSET).toLong() and SIN_MASK.toLong()
-        return SIN_TABLE[idx.toInt()].toDouble()
     }
 
     fun modifiedFriction(friction: Float, modifier: Float): Float =

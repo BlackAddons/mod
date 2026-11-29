@@ -1,9 +1,9 @@
 package org.blackaddons.cheat.actions
 
 import org.blackaddons.api.Platform
+import org.blackaddons.api.player.MoveKey
 import org.blackaddons.api.world.Vec3d
 import org.blackaddons.api.world.ViewAngles
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.time.Duration.Companion.milliseconds
@@ -46,13 +46,12 @@ object AlignEngine {
     private var alignLookAtZ: Double = 0.0
 
     private var alignState: Int = 0
-    private var yaw1: Float = 0f
-    private var yaw2: Float = 0f
+    private var heading1 = AlignSolver.Heading(0f, MoveKey.FORWARD)
+    private var heading2: AlignSolver.Heading? = null
     private var tick1PlannedAWalk: Double = 0.0
     private var tick1PlannedF: Double = 0.0
     private var movementLockTicks: Int = 0
     private var debugTotalTicks: Int = 0
-    private var lastSilentYaw: Float? = null
 
     var forcedForward: Boolean = false
         private set
@@ -120,7 +119,6 @@ object AlignEngine {
         if (!active) return
         active = false
         movementLockTicks = 0
-        lastSilentYaw = null
         clearForcedMovement()
         AlignDebugger.onCancel(debugTotalTicks, attemptsCount)
     }
@@ -202,7 +200,7 @@ object AlignEngine {
 
             val solution = AlignSolver.solveSnap(
                 player.x, player.z, vx, vz,
-                targetX, targetZ, aWalk, f.toDouble()
+                targetX, targetZ, aWalk, f.toDouble(), yawGrid()
             )
 
             if (dist > max2Walk - ALIGN_TOLERANCE_BLOCKS || (solution.error > ALIGN_TOLERANCE_BLOCKS && dist > 0.2)) {
@@ -218,38 +216,46 @@ object AlignEngine {
             }
 
             attemptsCount++
-            yaw1 = solution.yaw1
-            yaw2 = solution.yaw2
+            heading1 = solution.first
+            heading2 = solution.second
             tick1PlannedAWalk = aWalk
             tick1PlannedF = f.toDouble()
             driftWaitTicks = 3
 
             val predictedPath = AlignSolver.predictedPath(
                 player.x, player.z, player.y, vx, vz,
-                aWalk, f.toDouble(), yaw1, yaw2
+                aWalk, f.toDouble(), heading1, heading2
             )
-            AlignDebugger.onSnapSolved(predictedPath, attemptsCount, MAX_ALIGN_ATTEMPTS, yaw1, false, yaw2, false, solution.error * 1000.0)
+            AlignDebugger.onSnapSolved(
+                predictedPath, attemptsCount, MAX_ALIGN_ATTEMPTS,
+                heading1.lookYaw, false, heading2?.lookYaw ?: Float.NaN, false, solution.error * 1000.0
+            )
 
             alignState = 1
         }
 
         if (alignState == 1) {
-            alignState = if (yaw2.isNaN()) 3 else 2
-            applyMovement(yaw1)
+            alignState = if (heading2 == null) 3 else 2
+            applyHeading(heading1)
         } else if (alignState == 2) {
-            yaw2 = AlignSolver.correctSecondYaw(
-                realX = player.x,
-                realZ = player.z,
-                realVx = movementHost.velocityX,
-                realVz = movementHost.velocityZ,
-                targetX = targetX,
-                targetZ = targetZ,
-                aWalk = tick1PlannedAWalk,
-                f = tick1PlannedF,
-                fallbackYaw = yaw2
-            )
+            val planned = heading2
+            if (planned != null) {
+                val corrected = AlignSolver.correctSecondYaw(
+                    realX = player.x,
+                    realZ = player.z,
+                    realVx = movementHost.velocityX,
+                    realVz = movementHost.velocityZ,
+                    targetX = targetX,
+                    targetZ = targetZ,
+                    aWalk = tick1PlannedAWalk,
+                    f = tick1PlannedF,
+                    planned = planned,
+                    grid = yawGrid(),
+                )
+                heading2 = corrected
+                applyHeading(corrected)
+            }
             alignState = 3
-            applyMovement(yaw2)
         } else if (alignState == 3) {
             clearForcedMovement()
             if (finishWhileMoving && predictedRestDistance(tick1PlannedF) <= ALIGN_TOLERANCE_BLOCKS) {
@@ -288,51 +294,24 @@ object AlignEngine {
         return hypot(targetX - (Platform.player.x + driftX), targetZ - (Platform.player.z + driftZ))
     }
 
-    private data class MovementCandidate(
-        val lookYaw: Float,
-        val forward: Boolean = false,
-        val backward: Boolean = false,
-        val left: Boolean = false,
-        val right: Boolean = false,
+    // Looks snap onto the mouse grid from the yaw last sent, so the solver plans on that same grid.
+    private fun yawGrid() = AlignSolver.YawGrid(
+        from = Platform.movement.serverYaw,
+        step = Platform.rotation.turnStep,
+        turnKeys = !AlignSettings.isSilentAlignDisabled && AlignSettings.isMinimizeYawSnapEnabled,
     )
 
-    private fun applyMovement(targetYaw: Float) {
-        val baseYaw = lastSilentYaw ?: Platform.movement.serverYaw
+    private fun applyMovement(targetYaw: Float) = applyHeading(AlignSolver.heading(targetYaw, yawGrid()))
 
-        if (AlignSettings.isSilentAlignDisabled) {
-            applyMovementCandidate(MovementCandidate(targetYaw, forward = true), baseYaw, silent = false)
-            return
-        }
+    private fun applyHeading(heading: AlignSolver.Heading) {
+        ActionAim.lease(silent = !AlignSettings.isSilentAlignDisabled).set(heading.lookYaw, Platform.movement.serverPitch)
 
-        val candidates = if (AlignSettings.isMinimizeYawSnapEnabled) {
-            listOf(
-                MovementCandidate(targetYaw, forward = true),
-                MovementCandidate(targetYaw + 90f, left = true),
-                MovementCandidate(targetYaw - 90f, right = true),
-                MovementCandidate(targetYaw + 180f, backward = true),
-            )
-        } else {
-            listOf(MovementCandidate(targetYaw, forward = true))
-        }
-        val best = candidates.minBy { angularDistance(it.lookYaw, baseYaw) }
-        applyMovementCandidate(best, baseYaw, silent = true)
-    }
-
-    private fun applyMovementCandidate(candidate: MovementCandidate, baseYaw: Float, silent: Boolean) {
-        val unwrappedYaw = ViewAngles.unwrap(candidate.lookYaw, near = baseYaw)
-        lastSilentYaw = unwrappedYaw
-
-        ActionAim.lease(silent).set(unwrappedYaw, Platform.movement.serverPitch)
-
-        forcedForward = candidate.forward
-        forcedBackward = candidate.backward
-        forcedLeft = candidate.left
-        forcedRight = candidate.right
+        forcedForward = heading.key == MoveKey.FORWARD
+        forcedBackward = heading.key == MoveKey.BACKWARD
+        forcedLeft = heading.key == MoveKey.LEFT
+        forcedRight = heading.key == MoveKey.RIGHT
         forcedSneak = false
     }
-
-    private fun angularDistance(a: Float, b: Float): Float =
-        abs(ViewAngles.yawDelta(b, a))
 
     private fun finish() {
         val player = Platform.player
@@ -341,7 +320,6 @@ object AlignEngine {
         shouldSnapVisualAfterCompletion = false
         active = false
         Platform.movement.setSprintBlocked(false)
-        lastSilentYaw = null
         clearForcedMovement()
         movementLockTicks = SNAP_MOVEMENT_LOCK_TICKS
 
