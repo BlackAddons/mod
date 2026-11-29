@@ -125,7 +125,11 @@ object NameReplacer {
             is PlainTextContents -> replaceInText(contents.text(), index, dotted, hover)
             is TranslatableContents -> {
                 val newArgs = Array(contents.args.size) { i ->
-                    (contents.args[i] as? Component)?.let { process(it, index, dotted, hover) } ?: contents.args[i]
+                    when (val arg = contents.args[i]) {
+                        is Component -> process(arg, index, dotted, hover)
+                        is String -> replaceInText(arg, index, dotted, hover)
+                        else -> arg
+                    }
                 }
                 MutableComponent.create(TranslatableContents(contents.key, contents.fallback, newArgs))
             }
