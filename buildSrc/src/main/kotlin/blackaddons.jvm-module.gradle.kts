@@ -70,12 +70,14 @@ tasks.withType<KotlinCompile>().configureEach {
  * join this module's test source set, so they see `internal` code and the public test helpers. A public clone just has
  * none.
  */
-val privateTests = rootDir.resolveSibling("BlackAddons.ModTests")
+val privateModule = rootDir.resolveSibling("BlackAddons.ModTests")
     .resolve(projectDir.relativeTo(rootDir).invariantSeparatorsPath)
-    .resolve("src/test/kotlin")
+val privateTests = privateModule.resolve("src/test/kotlin")
 if (privateTests.isDirectory) {
     kotlin.sourceSets.named("test") { kotlin.srcDir(privateTests) }
 }
+// The private checkout may also add its own tasks to this module.
+privateModule.resolve("private.gradle.kts").takeIf { it.isFile }?.let { apply(from = it) }
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
