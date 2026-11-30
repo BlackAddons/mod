@@ -24,12 +24,14 @@ object CheatActionStepHandler {
     private var keyPress: Lease? = null
     private var useHold: Lease? = null
 
+    private lateinit var silentRotation: ActionStepSilentRotation
+
     internal val isBusy: Boolean
         get() = AlignEngine.active || AlignEngine.shouldBlockMovementInput || StopEngine.active || ActionAim.isBusy ||
             activeMovementKeys.isNotEmpty() || attackHeldTicks > 0 || useHeldTicks > 0 || keyHeldTicks > 0
 
     fun init() {
-        val silentRotation = ActionStepSilentRotation(
+        silentRotation = ActionStepSilentRotation(
             begin = ActionAim::beginSilentSpan,
             finish = { ActionAim.endSilentSpan(HandBack.KeepView) },
             discard = { ActionAim.endSilentSpan(HandBack.Discard) },
@@ -37,6 +39,7 @@ object CheatActionStepHandler {
             silentAlignEnabled = { !AlignSettings.isSilentAlignDisabled },
             snapVisualAfterAlign = { AlignEngine.shouldSnapVisualAfterCompletion },
             isSmoothResetEnabled = { AlignSettings.isSmoothAlignYawResetEnabled },
+            alignRunning = { AlignEngine.active },
         )
         EventBus.subscribe<ActionStepEvent.Started> { silentRotation.onStepChanged(event.type, event.has(NoRotateFlag)) }
         EventBus.subscribe<ActionStepEvent.Idle> { silentRotation.onStepChanged(null, false) }
@@ -137,6 +140,7 @@ object CheatActionStepHandler {
 
         if (AlignEngine.active && Platform.movement.isItemUseChangingSpeed) cancelForItemUseSpeedChange()
         else AlignEngine.tick()
+        if (!AlignEngine.active) silentRotation.onAlignFinished()
         StopEngine.tick()
 
         if (attackHeldTicks > 0 && --attackHeldTicks == 0) attackHold?.release()

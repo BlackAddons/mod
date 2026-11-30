@@ -48,8 +48,6 @@ object AlignEngine {
     private var alignState: Int = 0
     private var heading1 = AlignSolver.Heading(0f, MoveKey.FORWARD)
     private var heading2: AlignSolver.Heading? = null
-    private var tick1PlannedAWalk: Double = 0.0
-    private var tick1PlannedF: Double = 0.0
     private var movementLockTicks: Int = 0
     private var debugTotalTicks: Int = 0
 
@@ -156,21 +154,12 @@ object AlignEngine {
                 return
             }
 
-            val blockFriction = AlignSolver.modifiedFriction(movementHost.surfaceSlipperiness, movementHost.frictionModifier)
-            val airDrag = AlignSolver.modifiedFriction(BASE_AIR_DRAG, movementHost.airDragModifier)
-            val f = blockFriction * airDrag * movementHost.blockSpeedFactor
-
-            val frictionSpeed = if (blockFriction.toDouble() > 0.6) {
-                movementHost.movementSpeed * (MOVEMENT_SPEED_FACTOR / (blockFriction * blockFriction * blockFriction))
-            } else {
-                movementHost.movementSpeed
-            }
-            val aWalk = frictionSpeed.toDouble() * MOVEMENT_INPUT_SCALE.toDouble()
+            val (aWalk, f) = groundModel()
 
             val vx = movementHost.velocityX
             val vz = movementHost.velocityZ
 
-            val (driftX, driftZ) = AlignSolver.driftVector(vx, vz, f.toDouble())
+            val (driftX, driftZ) = AlignSolver.driftVector(vx, vz, f)
             val predX = player.x + driftX
             val predZ = player.z + driftZ
 
@@ -195,12 +184,12 @@ object AlignEngine {
                 return
             }
 
-            val dWalk = AlignSolver.driftOf(aWalk, f.toDouble())
+            val dWalk = AlignSolver.driftOf(aWalk, f)
             val max2Walk = 2.0 * dWalk
 
             val solution = AlignSolver.solveSnap(
                 player.x, player.z, vx, vz,
-                targetX, targetZ, aWalk, f.toDouble(), yawGrid()
+                targetX, targetZ, aWalk, f, yawGrid()
             )
 
             if (dist > max2Walk - ALIGN_TOLERANCE_BLOCKS || (solution.error > ALIGN_TOLERANCE_BLOCKS && dist > 0.2)) {
@@ -218,13 +207,11 @@ object AlignEngine {
             attemptsCount++
             heading1 = solution.first
             heading2 = solution.second
-            tick1PlannedAWalk = aWalk
-            tick1PlannedF = f.toDouble()
             driftWaitTicks = 3
 
             val predictedPath = AlignSolver.predictedPath(
                 player.x, player.z, player.y, vx, vz,
-                aWalk, f.toDouble(), heading1, heading2
+                aWalk, f, heading1, heading2
             )
             AlignDebugger.onSnapSolved(
                 predictedPath, attemptsCount, MAX_ALIGN_ATTEMPTS,
@@ -240,6 +227,8 @@ object AlignEngine {
         } else if (alignState == 2) {
             val planned = heading2
             if (planned != null) {
+                // Live, so a speed or ground change since the plan reaches the second push.
+                val (aWalk, f) = groundModel()
                 val corrected = AlignSolver.correctSecondYaw(
                     realX = player.x,
                     realZ = player.z,
@@ -247,8 +236,8 @@ object AlignEngine {
                     realVz = movementHost.velocityZ,
                     targetX = targetX,
                     targetZ = targetZ,
-                    aWalk = tick1PlannedAWalk,
-                    f = tick1PlannedF,
+                    aWalk = aWalk,
+                    f = f,
                     planned = planned,
                     grid = yawGrid(),
                 )
@@ -258,13 +247,18 @@ object AlignEngine {
             alignState = 3
         } else if (alignState == 3) {
             clearForcedMovement()
-            if (finishWhileMoving && predictedRestDistance(tick1PlannedF) <= ALIGN_TOLERANCE_BLOCKS) {
+            if (finishWhileMoving && predictedRestDistance() <= ALIGN_TOLERANCE_BLOCKS) {
                 finish()
                 return
             }
             alignState = 4
         } else if (alignState == 4) {
             clearForcedMovement()
+            // Knockback, a setback or a speed change broke the plan: plan again now instead of after stopping.
+            if (attemptsCount < MAX_ALIGN_ATTEMPTS && predictedRestDistance() > ALIGN_TOLERANCE_BLOCKS) {
+                alignState = 0
+                return
+            }
             val currentDist = hypot(targetX - player.x, targetZ - player.z)
             if (driftWaitTicks > 0) {
                 driftWaitTicks--
@@ -288,10 +282,25 @@ object AlignEngine {
         }
     }
 
-    private fun predictedRestDistance(friction: Double): Double {
+    private fun predictedRestDistance(): Double {
         val movement = Platform.movement
-        val (driftX, driftZ) = AlignSolver.driftVector(movement.velocityX, movement.velocityZ, friction)
+        val (driftX, driftZ) = AlignSolver.driftVector(movement.velocityX, movement.velocityZ, groundModel().second)
         return hypot(targetX - (Platform.player.x + driftX), targetZ - (Platform.player.z + driftZ))
+    }
+
+    /* The walking push and the per-tick drag on the ground under the feet now. */
+    private fun groundModel(): Pair<Double, Double> {
+        val movementHost = Platform.movement
+        val blockFriction = AlignSolver.modifiedFriction(movementHost.surfaceSlipperiness, movementHost.frictionModifier)
+        val airDrag = AlignSolver.modifiedFriction(BASE_AIR_DRAG, movementHost.airDragModifier)
+        val f = blockFriction * airDrag * movementHost.blockSpeedFactor
+
+        val frictionSpeed = if (blockFriction.toDouble() > 0.6) {
+            movementHost.movementSpeed * (MOVEMENT_SPEED_FACTOR / (blockFriction * blockFriction * blockFriction))
+        } else {
+            movementHost.movementSpeed
+        }
+        return frictionSpeed.toDouble() * MOVEMENT_INPUT_SCALE.toDouble() to f.toDouble()
     }
 
     // Looks snap onto the mouse grid from the yaw last sent, so the solver plans on that same grid.
