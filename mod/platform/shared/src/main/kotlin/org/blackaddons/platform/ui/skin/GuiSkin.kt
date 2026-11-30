@@ -34,7 +34,7 @@ object GuiSkin {
 
     private enum class Group { WIDGET, CONTAINER, TOAST, MENU, TOOLTIP, HOTBAR, BOSS_BAR }
 
-    private enum class Kind { PANEL, ICON, ARROW, OUTLINE, HIDE, HOTBAR, OFFHAND_LEFT, OFFHAND_RIGHT, BAR, TAB, CHECKBOX, CHECKMARK, SLOT }
+    private enum class Kind { PANEL, ICON, ARROW, OUTLINE, HIDE, HOTBAR, OFFHAND_LEFT, OFFHAND_RIGHT, BAR, TAB, CHECKBOX, CHECKMARK, SLOT, GLASS_ARROW }
 
     private enum class Edge { DOWN, UP, RIGHT, LEFT }
 
@@ -52,6 +52,7 @@ object GuiSkin {
         val bar: Boolean = true,
         val corner: Corner? = null,
         val color: Int = 0,
+        val channel: Int = 0,
     )
 
     private val NONE = Skin(Group.WIDGET)
@@ -80,6 +81,7 @@ object GuiSkin {
                 val tint = if (skin.lit) Theme.ACCENT.rgb else Theme.TEXT_SECONDARY.rgb
                 g.blit(RenderPipelines.GUI_TEXTURED, shape, x, y, 0f, 0f, w, h, w, h, w, h, fade(tint, alpha))
             }
+            Kind.GLASS_ARROW -> return glassArrow(g, id, x, y, w, h, skin, alpha)
             Kind.OUTLINE -> {
                 val side = w - i * 2
                 BakedGlass.border(g, x + i, y + i, side, side, Theme.RADIUS_SMALL, 1f, fade(Theme.ACCENT.rgb, alpha))
@@ -182,6 +184,31 @@ object GuiSkin {
         }
     }
 
+    /*
+     * Vanilla's arrow in the GlassCheck layers: its glow under surface glass and frost, its outline as the edge.
+     * Join and move arrows share one rect, so [Skin.channel] keeps their hover easing apart.
+     */
+    private fun glassArrow(
+        g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, skin: Skin, alpha: Float,
+    ): Boolean {
+        val shape = Decor.silhouette(id, w, h) ?: return false
+        val edge = Decor.outline(id, w, h) ?: return false
+        val glow = Decor.glow(id, w, h) ?: return false
+        val hover = hovers[rect(x, y, w, h) xor (skin.channel.toLong() shl 32), skin.lit]
+        val glowArgb = GlassCheck.glow(hover)
+        val edgeArgb =
+            if (skin.danger) ARGB.srgbLerp(hover, GlassCheck.edge(0f, 0f), Theme.DANGER.rgb) else GlassCheck.edge(0f, hover)
+        val tint = if (skin.danger) (glowArgb and OPAQUE) or (Theme.DANGER.rgb and RGB) else glowArgb
+        blitWhole(g, glow, x, y, w, h, fade(tint, alpha))
+        blitWhole(g, shape, x, y, w, h, fade(SkinGlass.tone(GlassCheck.base()), alpha))
+        blitWhole(g, shape, x, y, w, h, fade(GlassCheck.frost(0f, hover), alpha))
+        blitWhole(g, edge, x, y, w, h, fade(edgeArgb, alpha))
+        return true
+    }
+
+    private fun blitWhole(g: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, w: Int, h: Int, argb: Int) =
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h, w, h, argb)
+
     /* The shared GlassCheck; vanilla only highlights a focused checkbox, ours also answers the mouse. */
     private fun checkbox(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, skin: Skin, alpha: Float) {
         val mx = MinecraftWindow.mouseX
@@ -241,6 +268,10 @@ object GuiSkin {
             p == "tooltip/background" -> Skin(Group.TOOLTIP, Glass.TOOLTIP, inset = TOOLTIP_MARGIN)
             p == "tooltip/frame" -> Skin(Group.TOOLTIP, kind = Kind.HIDE)
             p.startsWith("widget/page_") -> Skin(Group.WIDGET, kind = Kind.ARROW, lit = lit)
+            LIST_ARROWS.any(p::startsWith) -> Skin(
+                Group.WIDGET, kind = Kind.GLASS_ARROW, lit = lit, danger = p.startsWith("world_list/error"),
+                channel = p.removeSuffix("_highlighted").hashCode(),
+            )
             p.startsWith("recipe_book/page_") -> Skin(Group.CONTAINER, kind = Kind.ARROW, lit = lit)
             WIDGET_CELLS.any(p::startsWith) -> Skin(Group.WIDGET, Glass.CELL)
             p.startsWith("widget/checkbox") ->
@@ -321,6 +352,9 @@ object GuiSkin {
         "friends/toast_background",
     )
     private val WIDGETS = listOf("widget/button", "widget/text_field", "widget/slider", "widget/scroller", "friends/button")
+    private val LIST_ARROWS = listOf(
+        "server_list/join", "server_list/move_", "world_list/", "transferable_list/", "statistics/sort_",
+    )
     private val WIDGET_CELLS = listOf("widget/scroller_background", "widget/slot_frame")
     private val WIDGET_ICONS = listOf(
         "widget/cross_button", "widget/locked_button", "widget/unlocked_button", "dialog/warning_button",
@@ -338,6 +372,7 @@ object GuiSkin {
     private const val TOAST_TEXT = 0xFF000000.toInt()
     private const val TOAST_TITLE = 0xFF500050.toInt()
     private const val OPAQUE = 0xFF000000.toInt()
+    private const val RGB = 0xFFFFFF
     private const val DIM = 0.55f
     private const val DANGER_ALPHA = 0.25f
     private const val BAR_INSET = 4

@@ -8,6 +8,8 @@ import org.blackaddons.api.ui.theme.GlassDecor
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.core.log.Log
 import org.blackaddons.platform.util.modId
+import kotlin.math.ceil
+import kotlin.math.exp
 
 /**
  * [GlassDecor] marks of vanilla textures as runtime textures, read through the resource manager so resource packs
@@ -21,7 +23,10 @@ internal object Decor {
     /** The texture held only panel and frames: draw nothing. */
     val EMPTY: Identifier = modId("decor/empty")
 
-    private data class Key(val texture: Identifier, val u: Int, val v: Int, val w: Int, val h: Int, val holes: Int, val shape: Boolean)
+    /* What a region bakes into: [GlassDecor] marks, or a sprite's white shape, outline or soft glow to tint. */
+    private enum class Mark { LIFT, SHAPE, OUTLINE, GLOW }
+
+    private data class Key(val texture: Identifier, val u: Int, val v: Int, val w: Int, val h: Int, val holes: Int, val mark: Mark)
 
     private val made = HashMap<Key, Identifier?>()
     private var madeFor = 0L
@@ -32,25 +37,36 @@ internal object Decor {
      * region. Null when the texture can't be read, so the caller keeps vanilla's.
      */
     fun region(
-        texture: Identifier, u: Int, v: Int, w: Int, h: Int, texW: Int, texH: Int, holes: IntArray, shape: Boolean = false,
+        texture: Identifier, u: Int, v: Int, w: Int, h: Int, texW: Int, texH: Int, holes: IntArray,
+    ): Identifier? = region(texture, u, v, w, h, texW, texH, holes, Mark.LIFT)
+
+    private fun region(
+        texture: Identifier, u: Int, v: Int, w: Int, h: Int, texW: Int, texH: Int, holes: IntArray, mark: Mark,
     ): Identifier? {
         val theme = (Theme.BACKGROUND.rgb.toLong() shl 32) or (Theme.BORDER.rgb.toLong() and 0xFFFFFFFFL)
         if (theme != madeFor) {
             clear()
             madeFor = theme
         }
-        val key = Key(texture, u, v, w, h, holes.contentHashCode(), shape)
+        val key = Key(texture, u, v, w, h, holes.contentHashCode(), mark)
         if (key in made) return made[key]
-        return make(texture, u, v, w, h, texW, texH, holes, shape).also { made[key] = it }
+        return make(texture, u, v, w, h, texW, texH, holes, mark).also { made[key] = it }
     }
 
     /** A GUI sprite drawn at its own size, for icon buttons whose frame becomes glass. */
-    fun sprite(sprite: Identifier, w: Int, h: Int): Identifier? =
-        region(sprite.withPath { "textures/gui/sprites/$it.png" }, 0, 0, w, h, w, h, NO_HOLES)
+    fun sprite(sprite: Identifier, w: Int, h: Int): Identifier? = spriteRegion(sprite, w, h, Mark.LIFT)
 
     /** A GUI sprite's shape in white, to tint with a theme color (page arrows). */
-    fun silhouette(sprite: Identifier, w: Int, h: Int): Identifier? =
-        region(sprite.withPath { "textures/gui/sprites/$it.png" }, 0, 0, w, h, w, h, NO_HOLES, shape = true)
+    fun silhouette(sprite: Identifier, w: Int, h: Int): Identifier? = spriteRegion(sprite, w, h, Mark.SHAPE)
+
+    /** A GUI sprite's dark outline pixels in white, for an edge tint (list arrows). */
+    fun outline(sprite: Identifier, w: Int, h: Int): Identifier? = spriteRegion(sprite, w, h, Mark.OUTLINE)
+
+    /** A GUI sprite's shape blurred into a soft white halo, baked at [GLOW_SCALE] times its size for smooth edges. */
+    fun glow(sprite: Identifier, w: Int, h: Int): Identifier? = spriteRegion(sprite, w, h, Mark.GLOW)
+
+    private fun spriteRegion(sprite: Identifier, w: Int, h: Int, mark: Mark): Identifier? =
+        region(sprite.withPath { "textures/gui/sprites/$it.png" }, 0, 0, w, h, w, h, NO_HOLES, mark)
 
     /** One pixel of a GUI sprite at its own scale, or null when it can't be read. */
     fun color(sprite: Identifier, x: Int, y: Int): Int? {
@@ -66,7 +82,7 @@ internal object Decor {
     }
 
     private fun make(
-        texture: Identifier, u: Int, v: Int, w: Int, h: Int, texW: Int, texH: Int, holes: IntArray, shape: Boolean,
+        texture: Identifier, u: Int, v: Int, w: Int, h: Int, texW: Int, texH: Int, holes: IntArray, mark: Mark,
     ): Identifier? {
         val mc = Minecraft.getInstance()
         val image = try {
@@ -85,13 +101,53 @@ internal object Decor {
             if (rw <= 0 || rh <= 0) return null
             val px = IntArray(rw * rh) { i -> it.getPixel(x0 + i % rw, y0 + i / rw) }
             val scaled = IntArray(holes.size) { i -> (holes[i] * if (i % 2 == 0) sx else sy).toInt() }
-            val marks = if (shape) IntArray(px.size) { i -> px[i] or WHITE }
-            else GlassDecor.lift(px, rw, rh, scaled, Theme.BACKGROUND.rgb, Theme.BORDER.rgb) ?: return EMPTY
-            val out = NativeImage(rw, rh, false)
-            for (i in marks.indices) out.setPixel(i % rw, i / rw, marks[i])
+            val ow = if (mark == Mark.GLOW) rw * GLOW_SCALE else rw
+            val marks = when (mark) {
+                Mark.SHAPE -> IntArray(px.size) { i -> px[i] or WHITE }
+                Mark.OUTLINE -> IntArray(px.size) { i ->
+                    if (px[i] ushr 24 != 0 && lum(px[i]) < OUTLINE_LUM) px[i] or WHITE else 0
+                }
+                Mark.GLOW -> glow(px, rw, rh)
+                Mark.LIFT -> GlassDecor.lift(px, rw, rh, scaled, Theme.BACKGROUND.rgb, Theme.BORDER.rgb) ?: return EMPTY
+            }
+            val out = NativeImage(ow, marks.size / ow, false)
+            for (i in marks.indices) out.setPixel(i % ow, i / ow, marks[i])
             val id = modId("decor/${nextId++}")
             mc.textureManager.register(id, DynamicTexture({ "blackaddons-decor" }, out))
             return id
+        }
+    }
+
+    private fun lum(c: Int): Int = ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+
+    /* The alpha upscaled by GLOW_SCALE, then a separable Gaussian blur of GLOW_SIGMA source pixels. */
+    private fun glow(px: IntArray, w: Int, h: Int): IntArray {
+        val sw = w * GLOW_SCALE
+        val sh = h * GLOW_SCALE
+        val sigma = GLOW_SIGMA * GLOW_SCALE
+        val radius = ceil(sigma * 3).toInt()
+        val kernel = FloatArray(radius * 2 + 1) { exp(-((it - radius) * (it - radius)) / (2 * sigma * sigma)) }
+        val sum = kernel.sum()
+        for (i in kernel.indices) kernel[i] /= sum
+        val src = FloatArray(sw * sh) { i -> (px[(i / sw / GLOW_SCALE) * w + (i % sw) / GLOW_SCALE] ushr 24) / 255f }
+        val across = FloatArray(src.size)
+        for (y in 0 until sh) for (x in 0 until sw) {
+            var a = 0f
+            for (k in kernel.indices) {
+                val xx = x + k - radius
+                if (xx in 0 until sw) a += kernel[k] * src[y * sw + xx]
+            }
+            across[y * sw + x] = a
+        }
+        return IntArray(src.size) { i ->
+            val x = i % sw
+            val y = i / sw
+            var a = 0f
+            for (k in kernel.indices) {
+                val yy = y + k - radius
+                if (yy in 0 until sh) a += kernel[k] * across[yy * sw + x]
+            }
+            ((a.coerceIn(0f, 1f) * 255).toInt() shl 24) or WHITE
         }
     }
 
@@ -103,4 +159,7 @@ internal object Decor {
 
     private val NO_HOLES = IntArray(0)
     private const val WHITE = 0xFFFFFF
+    private const val GLOW_SCALE = 4
+    private const val GLOW_SIGMA = 0.75f
+    private const val OUTLINE_LUM = 30
 }
