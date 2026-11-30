@@ -64,6 +64,17 @@ object BakedGlass {
             drawLines(FloatArray(8) { (if (it < 4) start[it] else end[it - 4]) * px }, paint)
         }
 
+    /** A diagonal cross filling a [size] box, in the [GlassCheck] stroke, like the creative destroy slot's. */
+    fun cross(g: GuiGraphicsExtractor, x: Int, y: Int, size: Int, argb: Int) =
+        square(g, x, y, size, argb, key(CROSS, 0f, size)) { paint, px ->
+            paint.setMode(PaintMode.STROKE)
+            paint.setStrokeWidth(px * GlassCheck.STROKE)
+            paint.setStrokeCap(PaintStrokeCap.ROUND)
+            val a = px * CROSS_INSET
+            val b = px - a
+            drawLines(floatArrayOf(a, a, b, b, a, b, b, a), paint)
+        }
+
     enum class Corner(val right: Boolean, val bottom: Boolean) {
         TOP_LEFT(false, false), TOP_RIGHT(true, false), BOTTOM_LEFT(false, true), BOTTOM_RIGHT(true, true)
     }
@@ -274,6 +285,8 @@ object BakedGlass {
     private const val WHOLE_MAX = 24
     private const val CHECK = 0
     private const val CORNER = 2
+    private const val CROSS = 6
+    private const val CROSS_INSET = 0.25f
     private const val MAX_MASKS = 48
     private const val GAP = 2
     private val RETRY = 1.seconds

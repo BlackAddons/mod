@@ -46,12 +46,17 @@ public abstract class GuiSpriteSkinMixin {
     private void blackaddons$skinPart(
             CallbackInfo ci,
             @Local(argsOnly = true) Identifier sprite,
+            @Local(argsOnly = true, ordinal = 0) int spriteWidth,
+            @Local(argsOnly = true, ordinal = 1) int spriteHeight,
+            @Local(argsOnly = true, ordinal = 2) int u,
+            @Local(argsOnly = true, ordinal = 3) int v,
             @Local(argsOnly = true, ordinal = 4) int x,
             @Local(argsOnly = true, ordinal = 5) int y,
             @Local(argsOnly = true, ordinal = 6) int width,
             @Local(argsOnly = true, ordinal = 7) int height,
             @Local(argsOnly = true, ordinal = 8) int color
     ) {
-        if (GuiSkin.INSTANCE.partSprite((GuiGraphicsExtractor) (Object) this, sprite, x, y, width, height, color)) ci.cancel();
+        GuiGraphicsExtractor g = (GuiGraphicsExtractor) (Object) this;
+        if (GuiSkin.INSTANCE.partSprite(g, sprite, spriteWidth, spriteHeight, u, v, x, y, width, height, color)) ci.cancel();
     }
 }

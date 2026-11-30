@@ -4,6 +4,8 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.gui.screens.inventory.AnvilScreen
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
@@ -12,8 +14,10 @@ import org.blackaddons.api.ui.anim.Animation
 import org.blackaddons.api.ui.anim.AnimationMap
 import org.blackaddons.api.ui.theme.Glass
 import org.blackaddons.api.ui.theme.Theme
+import org.blackaddons.api.util.color.fade
 import org.blackaddons.platform.compat.currentScreen
 import org.blackaddons.platform.mixin.gui.AbstractContainerScreenAccessor
+import org.blackaddons.platform.ui.render.BakedGlass
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -59,8 +63,16 @@ object ContainerGlass {
             val y = top + slot.y
             val over = slot.isHighlightable && mouseX >= x - 1 && mouseX < x + 17 && mouseY >= y - 1 && mouseY < y + 17
             SkinGlass.draw(g, x, y, ITEM, ITEM, Glass.CELL, hovers[i, over], alpha)
+            if (destroys(screen, slot)) {
+                BakedGlass.fill(g, x, y, ITEM, ITEM, Glass.CELL.radius, fade(Theme.DANGER.rgb, DESTROY_TINT * alpha))
+                BakedGlass.cross(g, x, y, ITEM, fade(Theme.DANGER.rgb, alpha))
+            }
         }
     }
+
+    /* The creative inventory tab's destroy slot: the only plain Slot there, the others wrap the player's. */
+    private fun destroys(screen: AbstractContainerScreen<*>, slot: Slot): Boolean =
+        screen is CreativeModeInventoryScreen && screen.isInventoryOpen && slot.javaClass == Slot::class.java
 
     /** A background blit's arguments: the texture becomes its marks, minus the frames under this screen's slots. */
     fun background(screen: AbstractContainerScreen<*>, args: Args) {
@@ -69,10 +81,15 @@ object ContainerGlass {
         val dx = acc.`blackaddons$getLeftPos`() - args.get<Int>(2) + ITEM / 2
         val dy = acc.`blackaddons$getTopPos`() - args.get<Int>(3) + ITEM / 2
         val slots = screen.menu.slots
-        val holes = IntArray(slots.size * 2)
+        val anvil = screen is AnvilScreen
+        val holes = IntArray(slots.size * 2 + if (anvil) 2 else 0)
         for ((i, slot) in slots.withIndex()) {
             holes[i * 2] = slot.x + dx
             holes[i * 2 + 1] = slot.y + dy
+        }
+        if (anvil) {
+            holes[slots.size * 2] = ANVIL_FIELD_X + dx
+            holes[slots.size * 2 + 1] = ANVIL_FIELD_Y + dy
         }
         swap(args, holes)
     }
@@ -152,6 +169,9 @@ object ContainerGlass {
     }
 
     private const val ITEM = 16
+    private const val ANVIL_FIELD_X = 59
+    private const val ANVIL_FIELD_Y = 20
+    private const val DESTROY_TINT = 0.25f
     private val REOPEN = 1.seconds
     private const val PLAIN_BLIT_ARGS = 10
     private const val VANILLA_LABEL = -12566464

@@ -16,6 +16,7 @@ import org.blackaddons.platform.impl.gui.MinecraftWindow
 import org.blackaddons.platform.ui.render.BakedGlass
 import org.blackaddons.platform.ui.render.BakedGlass.Corner
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * Vanilla GUI sprites in [Glass], looked up by sprite id: widgets on any screen, the sprites container screens, menus,
@@ -34,9 +35,12 @@ object GuiSkin {
 
     private enum class Group { WIDGET, CONTAINER, TOAST, MENU, TOOLTIP, HOTBAR, BOSS_BAR }
 
-    private enum class Kind { PANEL, ICON, ARROW, OUTLINE, HIDE, HOTBAR, OFFHAND_LEFT, OFFHAND_RIGHT, BAR, TAB, CHECKBOX, CHECKMARK, SLOT, GLASS_ARROW }
+    private enum class Kind { PANEL, ICON, ARROW, OUTLINE, HIDE, HOTBAR, OFFHAND_LEFT, OFFHAND_RIGHT, BAR, TAB, CHECKBOX, CHECKMARK, SLOT, GLASS_ARROW, RECOLOR, DISABLED_SLOT, GLASS_TRACK, GLASS_FILL }
 
     private enum class Edge { DOWN, UP, RIGHT, LEFT }
+
+    /* How a sprite with vanilla's container gray baked in is repainted, mark by mark. */
+    private enum class Recipe { TRADE_ARROW, ERROR, PROGRESS_ARROW, KEEP, DANGER }
 
     private class Skin(
         val group: Group,
@@ -53,6 +57,7 @@ object GuiSkin {
         val corner: Corner? = null,
         val color: Int = 0,
         val channel: Int = 0,
+        val recipe: Recipe = Recipe.KEEP,
     )
 
     private val NONE = Skin(Group.WIDGET)
@@ -81,7 +86,20 @@ object GuiSkin {
                 val tint = if (skin.lit) Theme.ACCENT.rgb else Theme.TEXT_SECONDARY.rgb
                 g.blit(RenderPipelines.GUI_TEXTURED, shape, x, y, 0f, 0f, w, h, w, h, w, h, fade(tint, alpha))
             }
-            Kind.GLASS_ARROW -> return glassArrow(g, id, x, y, w, h, skin, alpha)
+            Kind.GLASS_ARROW -> return glassArrow(g, id, x, y, w, h, skin, if (color and RGB != RGB) alpha * DISABLED else alpha)
+            Kind.RECOLOR -> return recolor(g, id, x, y, w, h, 0, 0, w, h, skin.recipe, alpha)
+            Kind.GLASS_TRACK -> glassTrack(g, x, y, w, h, alpha)
+            Kind.GLASS_FILL -> {
+                glassTrack(g, x - 1, y, BUNDLE_BAR_WIDTH, h, alpha)
+                glassFill(g, x, y + 1, w, h - 2, fillColor(skin), alpha)
+                return true
+            }
+            Kind.DISABLED_SLOT -> {
+                if (!ContainerGlass.paintsCurrent()) SkinGlass.draw(g, x + 1, y + 1, w - 2, h - 2, Glass.CELL, alpha = alpha)
+                val r = Glass.CELL.radius
+                BakedGlass.fill(g, x + 1, y + 1, w - 2, h - 2, r, fade(Theme.TEXT_DISABLED.rgb, DISABLED_FILL * alpha))
+                BakedGlass.border(g, x + 1, y + 1, w - 2, h - 2, r, 1f, fade(Theme.TEXT_DISABLED.rgb, DISABLED_EDGE * alpha))
+            }
             Kind.OUTLINE -> {
                 val side = w - i * 2
                 BakedGlass.border(g, x + i, y + i, side, side, Theme.RADIUS_SMALL, 1f, fade(Theme.ACCENT.rgb, alpha))
@@ -107,11 +125,32 @@ object GuiSkin {
         return true
     }
 
-    /** The part-of-a-sprite overload, which the boss bar fills with. True when drawn as glass. */
-    fun partSprite(g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
+    /**
+     * The part-of-a-sprite overload, which the boss bar and the furnace and brewing progress fill with: the region at
+     * [u], [v] of a [spriteW] x [spriteH] sprite. True when drawn as glass.
+     */
+    fun partSprite(
+        g: GuiGraphicsExtractor, id: Identifier, spriteW: Int, spriteH: Int, u: Int, v: Int, x: Int, y: Int, w: Int, h: Int,
+        color: Int,
+    ): Boolean {
         val skin = skinFor(id) ?: return false
-        if (skin.kind != Kind.BAR) return false
         val alpha = (color ushr 24) / 255f
+        if (skin.kind == Kind.RECOLOR) return recolor(g, id, x, y, w, h, u, v, spriteW, spriteH, skin.recipe, alpha)
+        if (skin.kind == Kind.GLASS_FILL) {
+            val scale = (spriteW - 2) / spriteW.toFloat()
+            val start = x - u + 1 + (u * scale).roundToInt()
+            val width = (w * scale).roundToInt()
+            glassFill(g, start, y + 1, if (u == 0 && width > 0) maxOf(width, h - 2) else width, h - 2, fillColor(skin), alpha)
+            return true
+        }
+        if (skin.kind == Kind.SLOT) {
+            if (ContainerGlass.paintsCurrent()) return true
+            for (cy in 0 until h / SLOT) for (cx in 0 until w / SLOT) {
+                SkinGlass.draw(g, x + cx * SLOT + 1, y + cy * SLOT + 1, ITEM, ITEM, Glass.CELL, alpha = alpha)
+            }
+            return true
+        }
+        if (skin.kind != Kind.BAR) return false
         val argb = if (skin.color == 0) SkinGlass.tone(Theme.TRACK.rgb) else skin.color
         BakedGlass.fill(g, x, y, w, h, h / 2f, fade(argb, alpha))
         return true
@@ -206,6 +245,72 @@ object GuiSkin {
         return true
     }
 
+    /* A progress track in the GlassCheck look: surface glass, frost and the light edge, rounded at both ends. */
+    private fun glassTrack(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, alpha: Float) {
+        val r = h / 2f
+        BakedGlass.fill(g, x, y, w, h, r, fade(SkinGlass.tone(GlassCheck.base()), alpha))
+        BakedGlass.fill(g, x, y, w, h, r, fade(GlassCheck.frost(0f, 0f), alpha))
+        BakedGlass.border(g, x, y, w, h, r, 1f, fade(GlassCheck.edge(0f, 0f), alpha))
+    }
+
+    /* A progress pill with the GlassCheck glow ring in its own color, like a ticked checkbox. */
+    private fun glassFill(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, argb: Int, alpha: Float) {
+        if (w <= 0) return
+        val r = h / 2f
+        val glow = (GlassCheck.glow(1f) and OPAQUE) or (argb and RGB)
+        BakedGlass.border(g, x - 1, y - 1, w + 2, h + 2, r + 1f, 1f, fade(glow, (argb ushr 24) / 255f * alpha))
+        BakedGlass.fill(g, x, y, w, h, r, fade(argb, alpha))
+    }
+
+    /* Accent fill; a full bundle in danger; the XP a trade would add as a faint accent. */
+    private fun fillColor(skin: Skin): Int = when {
+        skin.danger -> Theme.DANGER.rgb
+        skin.dim -> fade(Theme.ACCENT.rgb, PREVIEW_ALPHA)
+        else -> Theme.ACCENT.rgb
+    }
+
+    /* The region at u, v of a sw x sh sprite, its container grays dropped and its marks in theme colors. */
+    private fun recolor(
+        g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, u: Int, v: Int, sw: Int, sh: Int,
+        recipe: Recipe, alpha: Float,
+    ): Boolean {
+        if (Decor.mark(id, sw, sh, Decor.Mark.KEEP) == null) return false
+        when (recipe) {
+            Recipe.TRADE_ARROW -> {
+                layer(g, id, Decor.Mark.PANEL, Theme.TEXT_SECONDARY.rgb, x, y, w, h, u, v, sw, sh, alpha)
+                danger(g, id, x, y, w, h, u, v, sw, sh, alpha)
+            }
+            Recipe.ERROR -> {
+                layer(g, id, Decor.Mark.SHADOW, Theme.TEXT_MUTED.rgb, x, y, w, h, u, v, sw, sh, alpha)
+                danger(g, id, x, y, w, h, u, v, sw, sh, alpha)
+            }
+            Recipe.PROGRESS_ARROW -> {
+                layer(g, id, Decor.Mark.LIGHT, Theme.ACCENT.rgb, x, y, w, h, u, v, sw, sh, alpha)
+                layer(g, id, Decor.Mark.DARK, ARGB.scaleRGB(Theme.ACCENT.rgb, SHADE), x, y, w, h, u, v, sw, sh, alpha)
+            }
+            Recipe.KEEP -> layer(g, id, Decor.Mark.KEEP, -1, x, y, w, h, u, v, sw, sh, alpha)
+            Recipe.DANGER -> danger(g, id, x, y, w, h, u, v, sw, sh, alpha)
+        }
+        return true
+    }
+
+    /* Vanilla's red with its shading kept: the dark danger tone under the light one, faded by each pixel's lightness. */
+    private fun danger(
+        g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, u: Int, v: Int, sw: Int, sh: Int,
+        alpha: Float,
+    ) {
+        layer(g, id, Decor.Mark.TINT, ARGB.scaleRGB(Theme.DANGER.rgb, SHADE), x, y, w, h, u, v, sw, sh, alpha)
+        layer(g, id, Decor.Mark.TINT_LIGHT, Theme.DANGER.rgb, x, y, w, h, u, v, sw, sh, alpha)
+    }
+
+    private fun layer(
+        g: GuiGraphicsExtractor, id: Identifier, mark: Decor.Mark, argb: Int, x: Int, y: Int, w: Int, h: Int, u: Int,
+        v: Int, sw: Int, sh: Int, alpha: Float,
+    ) {
+        val texture = Decor.mark(id, sw, sh, mark) ?: return
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u.toFloat(), v.toFloat(), w, h, sw, sh, fade(argb, alpha))
+    }
+
     private fun blitWhole(g: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, w: Int, h: Int, argb: Int) =
         g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h, w, h, argb)
 
@@ -273,6 +378,20 @@ object GuiSkin {
                 channel = p.removeSuffix("_highlighted").hashCode(),
             )
             p.startsWith("recipe_book/page_") -> Skin(Group.CONTAINER, kind = Kind.ARROW, lit = lit)
+            p.startsWith("container/villager/trade_arrow") ->
+                Skin(Group.CONTAINER, kind = Kind.RECOLOR, recipe = Recipe.TRADE_ARROW)
+            p in ERRORS -> Skin(Group.CONTAINER, kind = Kind.RECOLOR, recipe = Recipe.ERROR)
+            p in PROGRESS_ARROWS -> Skin(Group.CONTAINER, kind = Kind.RECOLOR, recipe = Recipe.PROGRESS_ARROW)
+            p in PROGRESS_MARKS -> Skin(Group.CONTAINER, kind = Kind.RECOLOR)
+            p == "container/villager/experience_bar_background" -> Skin(Group.CONTAINER, kind = Kind.GLASS_TRACK)
+            p == "container/villager/experience_bar_current" -> Skin(Group.CONTAINER, kind = Kind.GLASS_FILL)
+            p == "container/villager/experience_bar_result" -> Skin(Group.CONTAINER, kind = Kind.GLASS_FILL, dim = true)
+            p == "container/bundle/bundle_progressbar_fill" -> Skin(Group.TOOLTIP, kind = Kind.GLASS_FILL)
+            p == "container/bundle/bundle_progressbar_full" -> Skin(Group.TOOLTIP, kind = Kind.GLASS_FILL, danger = true)
+            p == "container/bundle/bundle_progressbar_border" -> Skin(Group.TOOLTIP, kind = Kind.HIDE)
+            p == "container/crafter/disabled_slot" -> Skin(Group.CONTAINER, kind = Kind.DISABLED_SLOT)
+            p.startsWith("spectator/scroll_") -> Skin(Group.HOTBAR, kind = Kind.GLASS_ARROW, channel = p.hashCode())
+            p == "spectator/close" -> Skin(Group.HOTBAR, kind = Kind.RECOLOR, recipe = Recipe.DANGER)
             WIDGET_CELLS.any(p::startsWith) -> Skin(Group.WIDGET, Glass.CELL)
             p.startsWith("widget/checkbox") ->
                 Skin(Group.WIDGET, kind = Kind.CHECKBOX, lit = p.endsWith("_highlighted"), selected = selected)
@@ -351,7 +470,10 @@ object GuiSkin {
         "toast/advancement", "toast/recipe", "toast/system", "toast/tutorial", "toast/now_playing",
         "friends/toast_background",
     )
-    private val WIDGETS = listOf("widget/button", "widget/text_field", "widget/slider", "widget/scroller", "friends/button")
+    private val WIDGETS = listOf(
+        "widget/button", "widget/realms_button", "widget/text_field", "widget/slider", "widget/scroller",
+        "friends/button", "statistics/header",
+    )
     private val LIST_ARROWS = listOf(
         "server_list/join", "server_list/move_", "world_list/", "transferable_list/", "statistics/sort_",
     )
@@ -367,6 +489,17 @@ object GuiSkin {
     )
     private val CELLS = listOf("recipe_book/slot_", "container/stonecutter/recipe", "container/loom/pattern")
     private val ICONS = listOf("recipe_book/button", "recipe_book/filter_", "recipe_book/furnace_filter_")
+    private val ERRORS = setOf(
+        "container/anvil/error", "container/smithing/error", "container/grindstone/error",
+        "container/cartography_table/error", "container/villager/out_of_stock",
+    )
+    private val PROGRESS_ARROWS = setOf(
+        "container/furnace/burn_progress", "container/blast_furnace/burn_progress", "container/smoker/burn_progress",
+    )
+    private val PROGRESS_MARKS = setOf(
+        "container/furnace/lit_progress", "container/blast_furnace/lit_progress", "container/smoker/lit_progress",
+        "container/brewing_stand/brew_progress", "container/brewing_stand/bubbles",
+    )
     private val BUTTONS = listOf("container/enchanting_table/enchantment_slot", "container/beacon/button")
 
     private const val TOAST_TEXT = 0xFF000000.toInt()
@@ -375,9 +508,16 @@ object GuiSkin {
     private const val RGB = 0xFFFFFF
     private const val DIM = 0.55f
     private const val DANGER_ALPHA = 0.25f
+    private const val DISABLED = 0.45f
+    private const val DISABLED_FILL = 0.35f
+    private const val DISABLED_EDGE = 0.7f
+    private const val SHADE = 0.55f
+    private const val PREVIEW_ALPHA = 0.4f
+    private const val BUNDLE_BAR_WIDTH = 96
     private const val BAR_INSET = 4
     private const val MAX_CHECKS = 64
     private const val ITEM = 16
+    private const val SLOT = 18
     private const val HOTBAR_SLOTS = 9
     private const val TOOLTIP_MARGIN = 9
     private const val BAR_WIDTH = 182

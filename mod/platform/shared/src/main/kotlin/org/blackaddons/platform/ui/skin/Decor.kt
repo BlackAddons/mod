@@ -8,6 +8,7 @@ import org.blackaddons.api.ui.theme.GlassDecor
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.core.log.Log
 import org.blackaddons.platform.util.modId
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
 
@@ -23,8 +24,13 @@ internal object Decor {
     /** The texture held only panel and frames: draw nothing. */
     val EMPTY: Identifier = modId("decor/empty")
 
-    /* What a region bakes into: [GlassDecor] marks, or a sprite's white shape, outline or soft glow to tint. */
-    private enum class Mark { LIFT, SHAPE, OUTLINE, GLOW }
+    /**
+     * What a region bakes into: [GlassDecor] marks, or one class of a sprite's pixels in white to tint. The gray
+     * classes are vanilla's container [PANEL] gray (198), its [SHADOW] gray (139), white [LIGHT] and any other
+     * [DARK] gray; [TINT] is every colored pixel, and [TINT_LIGHT] the same with its lightness as alpha, so a dark tint
+     * under a light one keeps the shading. [KEEP] is the sprite in its own colors minus both container grays.
+     */
+    enum class Mark { LIFT, SHAPE, OUTLINE, GLOW, PANEL, SHADOW, LIGHT, DARK, TINT, TINT_LIGHT, KEEP }
 
     private data class Key(val texture: Identifier, val u: Int, val v: Int, val w: Int, val h: Int, val holes: Int, val mark: Mark)
 
@@ -64,6 +70,9 @@ internal object Decor {
 
     /** A GUI sprite's shape blurred into a soft white halo, baked at [GLOW_SCALE] times its size for smooth edges. */
     fun glow(sprite: Identifier, w: Int, h: Int): Identifier? = spriteRegion(sprite, w, h, Mark.GLOW)
+
+    /** One [Mark] of a GUI sprite at its own size. */
+    fun mark(sprite: Identifier, w: Int, h: Int, mark: Mark): Identifier? = spriteRegion(sprite, w, h, mark)
 
     private fun spriteRegion(sprite: Identifier, w: Int, h: Int, mark: Mark): Identifier? =
         region(sprite.withPath { "textures/gui/sprites/$it.png" }, 0, 0, w, h, w, h, NO_HOLES, mark)
@@ -108,6 +117,12 @@ internal object Decor {
                     if (px[i] ushr 24 != 0 && lum(px[i]) < OUTLINE_LUM) px[i] or WHITE else 0
                 }
                 Mark.GLOW -> glow(px, rw, rh)
+                Mark.KEEP -> IntArray(px.size) { i -> if (gray(px[i]) == Mark.PANEL || gray(px[i]) == Mark.SHADOW) 0 else px[i] }
+                Mark.TINT_LIGHT -> IntArray(px.size) { i ->
+                    if (gray(px[i]) != null) 0 else (minOf(lum(px[i]) * 255 / TINT_FULL_LUM, 255) shl 24) or WHITE
+                }
+                Mark.PANEL, Mark.SHADOW, Mark.LIGHT, Mark.DARK, Mark.TINT ->
+                    IntArray(px.size) { i -> if (gray(px[i]) == mark.takeIf { it != Mark.TINT }) px[i] or WHITE else 0 }
                 Mark.LIFT -> GlassDecor.lift(px, rw, rh, scaled, Theme.BACKGROUND.rgb, Theme.BORDER.rgb) ?: return EMPTY
             }
             val out = NativeImage(ow, marks.size / ow, false)
@@ -115,6 +130,22 @@ internal object Decor {
             val id = modId("decor/${nextId++}")
             mc.textureManager.register(id, DynamicTexture({ "blackaddons-decor" }, out))
             return id
+        }
+    }
+
+    /* The gray class of an opaque pixel, or null for a colored one (TINT); transparent pixels never match a mark. */
+    private fun gray(c: Int): Mark? {
+        if (c ushr 24 == 0) return Mark.LIFT
+        val r = c shr 16 and 0xFF
+        val g = c shr 8 and 0xFF
+        val b = c and 0xFF
+        if (maxOf(r, g, b) - minOf(r, g, b) > GRAY_SPREAD) return null
+        val l = lum(c)
+        return when {
+            abs(l - PANEL_GRAY) <= GRAY_SPREAD -> Mark.PANEL
+            abs(l - SHADOW_GRAY) <= GRAY_SPREAD -> Mark.SHADOW
+            l >= LIGHT_LUM -> Mark.LIGHT
+            else -> Mark.DARK
         }
     }
 
@@ -161,5 +192,10 @@ internal object Decor {
     private const val WHITE = 0xFFFFFF
     private const val GLOW_SCALE = 4
     private const val GLOW_SIGMA = 0.75f
+    private const val PANEL_GRAY = 198
+    private const val SHADOW_GRAY = 139
+    private const val LIGHT_LUM = 240
+    private const val GRAY_SPREAD = 12
+    private const val TINT_FULL_LUM = 140
     private const val OUTLINE_LUM = 30
 }
