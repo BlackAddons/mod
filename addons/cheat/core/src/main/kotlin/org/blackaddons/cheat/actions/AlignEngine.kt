@@ -158,7 +158,7 @@ object AlignEngine {
 
             val blockFriction = AlignSolver.modifiedFriction(movementHost.surfaceSlipperiness, movementHost.frictionModifier)
             val airDrag = AlignSolver.modifiedFriction(BASE_AIR_DRAG, movementHost.airDragModifier)
-            val f = blockFriction * airDrag
+            val f = blockFriction * airDrag * movementHost.blockSpeedFactor
 
             val frictionSpeed = if (blockFriction.toDouble() > 0.6) {
                 movementHost.movementSpeed * (MOVEMENT_SPEED_FACTOR / (blockFriction * blockFriction * blockFriction))
@@ -196,7 +196,7 @@ object AlignEngine {
             }
 
             val dWalk = AlignSolver.driftOf(aWalk, f.toDouble())
-            val max2Walk = dWalk * (1.0 + f.toDouble())
+            val max2Walk = 2.0 * dWalk
 
             val solution = AlignSolver.solveSnap(
                 player.x, player.z, vx, vz,

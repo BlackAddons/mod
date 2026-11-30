@@ -149,6 +149,14 @@ object MinecraftMovement : MovementHost, Installable {
     override val sneakingSpeed: Float
         get() = player?.getAttributeValue(Attributes.SNEAKING_SPEED)?.toFloat() ?: 0.3f
 
+    override val blockSpeedFactor: Float
+        get() {
+            val p = player ?: return 1f
+            val level = mc.level ?: return 1f
+            val here = level.getBlockState(p.blockPosition()).block.speedFactor
+            return if (here.toDouble() == 1.0) level.getBlockState(p.blockPosBelowThatAffectsMyMovement).block.speedFactor else here
+        }
+
     override val isSprinting: Boolean
         get() = player?.isSprinting ?: false
 

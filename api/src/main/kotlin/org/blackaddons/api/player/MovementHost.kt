@@ -71,6 +71,9 @@ interface MovementHost {
     /** Default 0.3. */
     val sneakingSpeed: Float
 
+    /** Horizontal velocity multiplier after each move, from the block at or under the feet: 0.4 on soul sand and honey. */
+    val blockSpeedFactor: Float get() = 1f
+
     /** The physical key bound to [key] is down, read even while a screen keeps it from the game. */
     fun isKeyDown(key: MoveKey): Boolean
 
