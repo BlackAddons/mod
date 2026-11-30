@@ -32,6 +32,8 @@ object AlignDebugger {
     private var finishedAt: TimeSource.Monotonic.ValueTimeMark? = null
     var finalErrMm: Double = 0.0
         private set
+    private var finalOffsetX = 0.0
+    private var finalOffsetZ = 0.0
 
     val predictedPoints = ArrayList<Vec3d>()
     val actualPoints = ArrayList<Vec3d>()
@@ -108,6 +110,8 @@ object AlignDebugger {
     fun onFinish(tx: Double, tz: Double, px: Double, pz: Double, attempts: Int, maxAttempts: Int, totalTicks: Int, startedAt: TimeSource.Monotonic.ValueTimeMark) {
         val endDist = hypot(tx - px, tz - pz)
         finalErrMm = endDist * 1000.0
+        finalOffsetX = px - tx
+        finalOffsetZ = pz - tz
         val now = TimeSource.Monotonic.markNow()
         finishedAt = now
         val durationMs = (now - startedAt).inWholeMilliseconds
@@ -145,8 +149,11 @@ object AlignDebugger {
         renderer.ring(targetX, py + 0.02, targetZ, 0.25, targetColor, thickness = 3f)
         renderer.boxEdges(targetX - 0.1, py + 0.01, targetZ - 0.1, targetX + 0.1, py + 0.15, targetZ + 0.1, targetColor, thickness = 2f)
 
-        val errLabel = if (active) "Aligning..." else String.format(Locale.ROOT, "%.2fmm", finalErrMm)
-        renderer.text("OFFSET [$errLabel]", targetX, py + 0.25, targetZ, targetColor, scale = 0.9f)
+        val offsetX = if (active) Platform.player.x - targetX else finalOffsetX
+        val offsetZ = if (active) Platform.player.z - targetZ else finalOffsetZ
+        renderer.text(String.format(Locale.ROOT, "x: %.5f", offsetX), targetX, py + 0.75, targetZ, targetColor, scale = 0.9f)
+        renderer.text(String.format(Locale.ROOT, "z: %.5f", offsetZ), targetX, py + 0.5, targetZ, targetColor, scale = 0.9f)
+        renderer.text(String.format(Locale.ROOT, "err: %.5f", hypot(offsetX, offsetZ)), targetX, py + 0.25, targetZ, targetColor, scale = 0.9f)
 
         renderer.ring(startX, py + 0.02, startZ, 0.2, Color(255, 230, 0, 180), thickness = 2f)
 
