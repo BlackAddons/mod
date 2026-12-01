@@ -2,6 +2,7 @@ package org.blackaddons.core.features.impl.ui.inventorybuttons
 
 import com.google.gson.JsonParser
 import org.blackaddons.api.gui.GuiBox
+import org.blackaddons.api.ui.screen.GridPicker
 import org.blackaddons.api.util.io.Portable
 import org.blackaddons.api.util.io.PortableRead
 import org.junit.jupiter.api.Assertions.*
@@ -139,16 +140,16 @@ class InventoryButtonEditingTest {
     @Test
     fun `item search puts exact and prefix matches first`() {
         val items = listOf(
-            PickerItem("ASPECT_OF_THE_END", "Aspect of the End", "RARE"),
-            PickerItem("END_STONE_SWORD", "End Stone Sword", "EPIC"),
-            PickerItem("ENDER_PEARL", "Ender Pearl", null),
-            PickerItem("HYPERION", "Hyperion", "LEGENDARY"),
+            GridPicker.Entry("ASPECT_OF_THE_END", "Aspect of the End"),
+            GridPicker.Entry("END_STONE_SWORD", "End Stone Sword"),
+            GridPicker.Entry("ENDER_PEARL", "Ender Pearl"),
+            GridPicker.Entry("HYPERION", "Hyperion"),
         )
 
-        assertEquals(listOf("END_STONE_SWORD", "ENDER_PEARL", "ASPECT_OF_THE_END"), matchItems(items, "end").map { it.id })
-        assertEquals(listOf("HYPERION"), matchItems(items, " hyperion ").map { it.id })
-        assertEquals(listOf("ASPECT_OF_THE_END"), matchItems(items, "aspect end").map { it.id })
-        assertEquals(items, matchItems(items, ""))
-        assertTrue(matchItems(items, "zzz").isEmpty())
+        assertEquals(listOf("END_STONE_SWORD", "ENDER_PEARL", "ASPECT_OF_THE_END"), GridPicker.match(items, "end").map { it.id })
+        assertEquals(listOf("HYPERION"), GridPicker.match(items, " hyperion ").map { it.id })
+        assertEquals(listOf("ASPECT_OF_THE_END"), GridPicker.match(items, "aspect end").map { it.id })
+        assertEquals(items, GridPicker.match(items, ""))
+        assertTrue(GridPicker.match(items, "zzz").isEmpty())
     }
 }

@@ -12,9 +12,10 @@ internal fun Fme.hasDungeonRules(): Boolean {
 
 internal fun Fme.snapshot() = FmeSnapshot(replacements.snapshot(), typeReplacements.lines())
 
-internal fun Fme.remember(before: FmeSnapshot) {
+/** [label] names the step in undo toasts, e.g. "Filled 1,800 blocks". */
+internal fun Fme.remember(before: FmeSnapshot, label: String? = null) {
     if (before == snapshot()) return
-    undoHistory.addLast(before)
+    undoHistory.addLast(FmeHistoryStep(before, label))
     while (undoHistory.size > HISTORY_LIMIT) undoHistory.removeFirst()
     redoHistory.clear()
 }

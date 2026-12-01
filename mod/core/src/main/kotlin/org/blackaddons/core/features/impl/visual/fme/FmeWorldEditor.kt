@@ -38,6 +38,7 @@ internal class FmeWorldEditor(
     private val beforeMutation: () -> Unit,
     private val selectBlockState: (String, Map<String, String>, FmeShape) -> Boolean,
     private val onReplacementChanged: (FmeSnapshot) -> Unit,
+    private val selectionLines: () -> List<String>,
 ) {
     fun handleClick(button: Int) {
         val target = editableTarget() ?: return
@@ -165,12 +166,14 @@ internal class FmeWorldEditor(
         }
         val state = (selectedProperties().entries.map { "${it.key}=${it.value}" } + listOfNotNull(shape))
             .joinToString(", ").takeIf(String::isNotEmpty)
+        val lines = selectionLines()
         val nameW = Render.textWidth(name, Theme.FONT_SMALL, Fonts.medium)
         val scopeW = Render.textWidth(scope, Theme.FONT_SMALL, Fonts.regular)
         val modeW = mode?.let { Render.textWidth(it, Theme.FONT_SMALL, Fonts.medium) } ?: 0f
         val stateW = state?.let { Render.textWidth(it, Theme.FONT_SMALL, Fonts.regular) } ?: 0f
-        val w = maxOf(nameW, scopeW, modeW, stateW) + if (entry == null) 16f else 38f
-        val h = 34f + (if (mode == null) 0f else 13f) + (if (state == null) 0f else 13f)
+        val linesW = lines.maxOfOrNull { Render.textWidth(it, Theme.FONT_SMALL, Fonts.regular) } ?: 0f
+        val w = maxOf(nameW, scopeW, modeW, stateW, linesW) + if (entry == null) 16f else 38f
+        val h = 34f + (if (mode == null) 0f else 13f) + (if (state == null) 0f else 13f) + lines.size * 13f
         return column {
             cell(w, h) { x, y ->
                 Render.rect(x, y, w, h, Theme.BACKGROUND.withAlpha(205), Theme.RADIUS_SMALL)
@@ -178,8 +181,19 @@ internal class FmeWorldEditor(
                 val textX = x + if (entry == null) 8f else 32f
                 Render.text(name, textX, y + 6f, TextStyle.SMALL_PRIMARY_MEDIUM)
                 Render.text(scope, textX, y + 19f, TextStyle.SMALL_MUTED)
-                if (mode != null) Render.text(mode, textX, y + 32f, Theme.FONT_SMALL, Theme.ACCENT, Fonts.medium)
-                if (state != null) Render.text(state, textX, y + if (mode == null) 32f else 45f, TextStyle.SMALL_MUTED)
+                var lineY = y + 32f
+                if (mode != null) {
+                    Render.text(mode, textX, lineY, Theme.FONT_SMALL, Theme.ACCENT, Fonts.medium)
+                    lineY += 13f
+                }
+                if (state != null) {
+                    Render.text(state, textX, lineY, TextStyle.SMALL_MUTED)
+                    lineY += 13f
+                }
+                lines.forEach { line ->
+                    Render.text(line, textX, lineY, TextStyle.SMALL_MUTED)
+                    lineY += 13f
+                }
             }
         }
     }
@@ -199,15 +213,21 @@ internal class FmeWorldEditor(
         return target
     }
 
-    private fun pickTarget(): FmeTarget? {
-        val worldHit = Platform.raycast.lookingAtCamera(PICK_DISTANCE, includeEntities = false) as? RaycastHit.Block
+    /** The nearer of the real block and a visual block on the crosshair ray; a visual block wins a tie. */
+    internal fun pickTarget(distance: Double = PICK_DISTANCE): FmeTarget? {
+        val worldHit = Platform.raycast.lookingAtCamera(distance, includeEntities = false) as? RaycastHit.Block
         val normalTarget = worldHit?.let { FmeTarget(it.pos, it.blockId, it.face, false, it.distanceSq, it.point) }
-        val ray = Platform.raycast.cameraRay(PICK_DISTANCE) ?: return normalTarget
-        val ghostTarget = renderIndex().ghosts.asSequence()
-            .mapNotNull { replacement -> rayBoxHit(ray, replacement.pos)?.let { replacement to it } }
-            .minByOrNull { it.second.distanceSq }
-            ?.let { (replacement, hit) -> FmeTarget(replacement.pos, replacement.blockId, hit.face, true, hit.distanceSq, hit.point) }
-        return if (ghostTarget != null && ghostTarget.distanceSq <= (normalTarget?.distanceSq ?: Double.MAX_VALUE)) ghostTarget else normalTarget
+        val ray = Platform.raycast.cameraRay(distance) ?: return normalTarget
+        val limit = normalTarget?.distanceSq ?: Double.MAX_VALUE
+        val positions = renderIndex().positions
+        val ghostTarget = walkRayCells(ray) { x, y, z ->
+            val position = positions[x, y, z]?.takeIf { it.targetable } ?: return@walkRayCells null
+            if (Platform.world.blockIdAt(x, y, z) != AIR_ID) return@walkRayCells null
+            val pos = BlockPos3(x, y, z)
+            rayBoxHit(ray, pos)?.takeIf { it.distanceSq <= limit }
+                ?.let { hit -> FmeTarget(pos, position.appearance.blockId, hit.face, true, hit.distanceSq, hit.point) }
+        }
+        return ghostTarget ?: normalTarget
     }
 
     private fun placeVisualBlock(target: FmeTarget): Boolean {
@@ -274,7 +294,7 @@ internal class FmeWorldEditor(
         return true
     }
 
-    private data class FmeTarget(
+    internal data class FmeTarget(
         val pos: BlockPos3,
         val blockId: String,
         val face: BlockFace,

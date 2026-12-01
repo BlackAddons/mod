@@ -21,6 +21,7 @@ import org.blackaddons.api.ui.widget.TabStrip
 import org.blackaddons.api.ui.widget.dropdown.Dropdown
 import org.blackaddons.api.ui.widget.text.TextInput
 import org.blackaddons.api.util.I18n
+import org.blackaddons.api.util.formatGrouped
 import org.blackaddons.api.world.BlockCatalogEntry
 import org.blackaddons.core.config.portable.PortableImports
 import org.blackaddons.core.features.impl.visual.fme.*
@@ -321,7 +322,13 @@ internal class FmeScreen : ModalPanel("") {
             if (group.tintRgb != DEFAULT_TINT_RGB) {
                 add(ContextMenu.Item(tr("reset_tint", "Reset tint"), LucideIcons.rotateCcw) { Fme.setTint(group, DEFAULT_TINT_RGB) })
             }
-            if (!anyTint) {
+            if (group.kind == FmeManagedKind.POSITION && !anyTint) {
+                add(ContextMenu.Item(tr("edit_mix", "Edit mix..."), LucideIcons.pencil) {
+                    val info = tr("edit_mix_info", "Changes the look of all %s blocks in this edit.", group.count.formatGrouped())
+                    UiManager.push(FmeMixModal(tr("edit_mix_title", "Edit mix"), Fme.groupPattern(group), info) { Fme.setGroupPattern(group, it) })
+                })
+            }
+            if (!anyTint && group.pattern == null) {
                 add(ContextMenu.Item(tr("edit_state", "Edit state..."), LucideIcons.settings) {
                     UiManager.push(FmeBlockStateModal(group.blockId, Fme.groupStates(group), Fme.groupShapes(group)) { edits, shape ->
                         Fme.setGroupState(group, edits, shape)

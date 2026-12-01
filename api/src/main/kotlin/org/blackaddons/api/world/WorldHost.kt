@@ -115,6 +115,9 @@ interface WorldHost {
     /** Clockwise from above. Keeps every key of [properties], even at its default value. */
     fun rotateProperties(blockId: String, properties: Map<String, String>, quarterTurns: Int): Map<String, String> = properties
 
+    /** Mirrors a state the way structures mirror: [alongX] swaps east and west, otherwise north and south. */
+    fun mirrorProperties(blockId: String, properties: Map<String, String>, alongX: Boolean): Map<String, String> = properties
+
     /** Rebuilds the render mesh around one block; world state is untouched. */
     fun redrawBlock(x: Int, y: Int, z: Int) {}
 

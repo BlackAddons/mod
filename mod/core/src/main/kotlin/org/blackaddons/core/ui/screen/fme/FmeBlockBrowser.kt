@@ -177,6 +177,7 @@ internal class FmeBlockBrowser(
         if (group.kind == FmeManagedKind.POSITION && group.count > 1) {
             Render.text("×${group.count}", x + 4f, y + CHANGED_CARD_H - 10f, META_FONT, Theme.TEXT_MUTED, Fonts.medium)
         }
+        if (group.pattern != null) Render.text(PATTERN_MARK, x + cardW - 19f, y + CHANGED_CARD_H - 10f, META_FONT, Theme.ACCENT, Fonts.medium)
         val tint = Color(group.tintRgb)
         Render.rect(x + cardW - 9f, y + CHANGED_CARD_H - 9f, 5f, 5f, tint, 2.5f)
         Render.hollowRect(x + cardW - 9f, y + CHANGED_CARD_H - 9f, 5f, 5f, 1f, Theme.BORDER, 2.5f)
@@ -194,6 +195,7 @@ internal class FmeBlockBrowser(
         if (group.kind == FmeManagedKind.POSITION) append(" ×").append(group.count)
         append('\n').append(tr("scope_value", "Scope: %s", group.scopeKey.ifEmpty { tr("everywhere", "Everywhere") }))
         append('\n').append(tr("tint_value", "Tint: #%06X", group.tintRgb))
+        group.pattern?.let { append('\n').append(tr("mix_value", "Mix: %s", Fme.groupPattern(group).format())) }
         Fme.groupStates(group).filter(Map<String, String>::isNotEmpty).forEach { state ->
             append('\n').append(tr("state_value", "State: %s", state.entries.joinToString(", ") { "${it.key}=${it.value}" }))
         }
@@ -313,6 +315,7 @@ internal class FmeBlockBrowser(
         const val CHANGED_ITEM_SIZE = 22f
         const val META_FONT = 8f
         const val ANY_MARK = "*"
+        const val PATTERN_MARK = "%"
         val ANY_ENTRY = BlockCatalogEntry(FME_ANY_SOURCE, "")
 
         fun columnCount(width: Float): Int = ((width + CELL_GAP) / CELL_STEP).toInt().coerceAtLeast(1)

@@ -18,6 +18,7 @@ import net.minecraft.world.item.*
 import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.Mirror
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.entity.SkullBlockEntity
 import net.minecraft.world.phys.AABB
@@ -254,6 +255,12 @@ abstract class AbstractMinecraftWorld : WorldHost {
         val block = blockById(blockId) ?: return properties
         val rotated = block.defaultBlockState().withProperties(properties).rotate(Rotation.entries[turns])
         return rotated.changedProperties() + properties.keys.mapNotNull { name -> rotated.propertyValue(name)?.let { name to it } }
+    }
+
+    override fun mirrorProperties(blockId: String, properties: Map<String, String>, alongX: Boolean): Map<String, String> {
+        val block = blockById(blockId) ?: return properties
+        val mirrored = block.defaultBlockState().withProperties(properties).mirror(if (alongX) Mirror.FRONT_BACK else Mirror.LEFT_RIGHT)
+        return mirrored.changedProperties() + properties.keys.mapNotNull { name -> mirrored.propertyValue(name)?.let { name to it } }
     }
 
     override fun flattenLegacyBlock(state: String): BlockPlacement? {

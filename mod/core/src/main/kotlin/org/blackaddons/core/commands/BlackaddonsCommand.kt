@@ -25,13 +25,11 @@ import org.blackaddons.core.config.portable.PortableImports
 import org.blackaddons.core.features.impl.ui.inventorybuttons.InventoryButtonProfiles
 import org.blackaddons.core.features.impl.ui.inventorybuttons.InventoryButtonStore
 import org.blackaddons.core.features.impl.ui.inventorybuttons.InventoryButtons
-import org.blackaddons.core.features.impl.visual.fme.Fme
 import org.blackaddons.core.profile.RecentPlayers
 import org.blackaddons.core.profile.friends.Friends
 import org.blackaddons.core.ui.screen.ClickGuiScreen
 import org.blackaddons.core.ui.screen.HudEditorScreen
 import org.blackaddons.core.ui.screen.chat.ChatScreen
-import org.blackaddons.core.ui.screen.fme.FmeScreen
 import org.blackaddons.core.ui.screen.pv.ProfileViewerScreen
 import org.blackaddons.core.ui.screen.screenshots.ScreenshotsScreen
 import org.blackaddons.core.ui.screen.soloclears.SoloClearsScreen
@@ -42,12 +40,14 @@ import org.blackaddons.core.ui.screen.tickets.TicketScreen
  * - no args -> ClickGUI
  * - `action` (`ac`, `actions`), `link`, `chat`, `clear`, `tickets`, `fme`, `elevate`, `reauth`, `pv [name]`, `soloclears`
  *   (`sc`), `screenshots` (`ss`), `net [socket|restart]`, `import`
+ * `/fme` is `/blackaddons fme` on its own.
  * Screens open a tick later, because the chat screen is still closing when a command runs.
  */
 object BlackaddonsCommand {
 
     private const val NAME = "blackaddons"
     private val ALIASES = arrayOf("black", "b", "bl")
+    private const val FME_NAME = "fme"
 
     @Volatile
     private var registered = false
@@ -65,40 +65,7 @@ object BlackaddonsCommand {
                 execute { openLater { HudEditorScreen.open() } }
             }
 
-            subcommand("fme") {
-                execute { openLater { FmeScreen.open() } }
-
-                subcommand("toggle") {
-                    execute { reply("Legit FME ${if (Fme.toggleEnabled()) "enabled" else "disabled"}.") }
-                }
-                subcommand("on") {
-                    execute {
-                        Fme.setEnabled(true)
-                        reply("Legit FME enabled.")
-                    }
-                }
-                subcommand("off") {
-                    execute {
-                        Fme.setEnabled(false)
-                        reply("Legit FME disabled.")
-                    }
-                }
-                subcommands("em", "edit", "editmode") {
-                    execute { reply("Legit FME edit mode ${if (Fme.toggleEditMode()) "enabled" else "disabled"}.") }
-                }
-                subcommand("undo") {
-                    execute { reply(if (Fme.undo()) "Undid the last FME edit." else "Nothing to undo.") }
-                }
-                subcommand("redo") {
-                    execute { reply(if (Fme.redo()) "Redid the last FME edit." else "Nothing to redo.") }
-                }
-                subcommand("clear") {
-                    execute {
-                        val count = Fme.clearReplacements()
-                        reply(if (count == 0) "No FME edits to clear." else "Cleared $count FME edit${if (count == 1) "" else "s"}.")
-                    }
-                }
-            }
+            subcommand("fme") { registerFmeBranches() }
 
             subcommands("alias", "commandaliases") { registerAliasBranches() }
 
@@ -224,6 +191,8 @@ object BlackaddonsCommand {
                 }
             }
         }
+
+        Platform.commands.register(FME_NAME) { registerFmeBranches() }
     }
 
     private fun CommandBuilder.registerAliasBranches() {

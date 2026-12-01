@@ -76,9 +76,10 @@ internal data class FmeReplacement(
     val updatedAt: Long = 0L,
     val properties: Map<String, String> = emptyMap(),
     val preserveShape: Boolean? = null,
+    val pattern: FmePattern? = null,
 ) {
     val ruleKey: FmeRuleKey
-        get() = FmeRuleKey(profileId, scope, scopeKey, sourceBlockId, blockId, ghost, tintRgb, enabled, properties, preserveShape)
+        get() = FmeRuleKey(profileId, scope, scopeKey, sourceBlockId, blockId, ghost, tintRgb, enabled, properties, preserveShape, pattern)
 }
 
 internal data class FmeRuleKey(
@@ -94,9 +95,11 @@ internal data class FmeRuleKey(
     val properties: Map<String, String> = emptyMap(),
     /** Null follows the Preserve Block Shape setting. */
     val preserveShape: Boolean? = null,
+    /** A mix of blocks with percents; [blockId] and [properties] then mirror its first entry. Room edits keep it room-local. */
+    val pattern: FmePattern? = null,
 ) {
     fun at(x: Int, y: Int, z: Int, updatedAt: Long) = FmeReplacement(
-        profileId, scope, scopeKey, x, y, z, sourceBlockId, blockId, ghost, tintRgb, enabled, updatedAt, properties, preserveShape,
+        profileId, scope, scopeKey, x, y, z, sourceBlockId, blockId, ghost, tintRgb, enabled, updatedAt, properties, preserveShape, pattern,
     )
 
     fun sameContext(other: FmeRuleKey): Boolean =
@@ -161,6 +164,21 @@ internal class FmeReplacementStore {
         return rule.key.at(key.x, key.y, key.z, rule.updatedAt)
     }
 
+    /** Drops every edit of [context] inside [cells]. Returns how many positions it cleared. */
+    fun removeCells(profileId: String, context: FmeContext, cells: FmeCells): Int {
+        if (cells.isEmpty()) return 0
+        var removed = 0
+        val next = HashMap<FmeRuleKey, FmePositionRule>(rules.size)
+        rules.forEach { (key, rule) ->
+            val inside = key.profileId == profileId && key.scope == context.scope && key.scopeKey == context.key
+            val kept = if (inside) rule.copy(cells = rule.cells - cells) else rule
+            removed += rule.cells.size - kept.cells.size
+            if (!kept.cells.isEmpty()) next[key] = kept
+        }
+        if (removed > 0) rules = next
+        return removed
+    }
+
     fun removeRules(keys: Set<FmeRuleKey>): List<FmePositionRule> =
         keys.mapNotNull(rules::get).also { removed -> if (removed.isNotEmpty()) rules = rules - keys }
 
@@ -193,7 +211,12 @@ internal class FmeReplacementStore {
     fun updateSource(keys: Set<FmeRuleKey>, sourceBlockId: String): Boolean = rekey(keys) { it.copy(sourceBlockId = sourceBlockId) }
 
     fun updateBlock(keys: Set<FmeRuleKey>, blockId: String, pinned: Map<String, String> = emptyMap()): Boolean =
-        rekey(keys) { it.copy(blockId = blockId, properties = it.properties + pinned) }
+        rekey(keys) { it.copy(blockId = blockId, properties = it.properties + pinned, pattern = null) }
+
+    fun updatePattern(keys: Set<FmeRuleKey>, pattern: FmePattern): Boolean = rekey(keys) { key ->
+        val first = pattern.entries.first()
+        key.copy(blockId = first.blockId, properties = first.properties, pattern = pattern.takeUnless { it.isPlain })
+    }
 
     /** A null [shape] keeps each rule's own. */
     fun updateProperties(keys: Set<FmeRuleKey>, shape: FmeShape? = null, change: (FmeRuleKey) -> Map<String, String>): Boolean =
@@ -366,6 +389,7 @@ internal data class FmeManagedGroup(
     val ruleKeys: Set<FmeRuleKey> = emptySet(),
     val typeKey: FmeTypeKey? = null,
     val positions: Int = 0,
+    val pattern: FmePattern? = null,
 ) {
     val count: Int get() = if (kind == FmeManagedKind.TYPE) 1 else positions
 }

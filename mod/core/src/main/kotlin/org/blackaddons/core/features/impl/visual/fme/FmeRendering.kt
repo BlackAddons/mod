@@ -15,15 +15,18 @@ import org.blackaddons.api.world.Vec3d
 import org.blackaddons.core.dungeon.map.MapState
 import org.blackaddons.core.dungeon.map.UniqueRoom
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sign
 
 internal data class FmeSnapshot(val replacements: Map<FmeRuleKey, FmePositionRule>, val typeReplacements: List<String>)
+
+/** One undo step: the state to go back to and the edit's name for undo toasts, if it has one. */
+internal class FmeHistoryStep(val snapshot: FmeSnapshot, val label: String?)
 
 internal data class FmeActiveContext(
     val location: String?,
     val inDungeon: Boolean,
 )
-
-internal data class FmeWorldReplacement(val pos: BlockPos3, val blockId: String)
 
 internal data class FmeRenderPosition(
     val sourceBlockId: String,
@@ -39,7 +42,6 @@ internal data class FmeRenderIndex(
     val globalTypes: Map<String, BlockAppearance>,
     val locationTypes: Map<String, BlockAppearance>,
     val roomTypes: Map<Long, Map<String, BlockAppearance>>,
-    val ghosts: List<FmeWorldReplacement> = emptyList(),
     val phaseTypes: List<Map<String, BlockAppearance>> = emptyList(),
 ) {
     val active: Boolean
@@ -69,7 +71,7 @@ internal data class FmeRenderIndex(
 
     companion object {
         const val UNTINTED = BlockAppearance.UNTINTED
-        val EMPTY = FmeRenderIndex(FmePositionIndex.EMPTY, emptyMap(), emptyMap(), emptyMap(), emptyList())
+        val EMPTY = FmeRenderIndex(FmePositionIndex.EMPTY, emptyMap(), emptyMap(), emptyMap())
     }
 }
 
@@ -191,21 +193,27 @@ internal fun buildFmeRenderIndex(
     val phaseKeys = F7_PHASES.map { fmeBossLocationKey(7, it) }
     val phaseTypes = if (context.location in phaseKeys) phaseKeys.map(::locationTypes) else emptyList()
     val positions = FmePositionIndex.Builder()
-    val ghosts = mutableListOf<FmeWorldReplacement>()
 
     context.location?.let { location ->
         val drawn = fmePositionLocations(location)
         val rules = replacements.rules(profileId, FmeScope.LOCATION).filter { it.key.scopeKey in drawn && it.key.enabled }
         for (ownHeight in listOf(false, true)) rules.forEach { rule ->
+            val pattern = rule.key.pattern
+            if (pattern != null) {
+                val variants = rule.key.renderPositions(quarterTurns = 0)
+                rule.cells.forEach { x, y, z ->
+                    if (fmeOwnsHeight(rule.key.scopeKey, y) != ownHeight) return@forEach
+                    val pick = pattern.pickIndex(x, y, z)
+                    if (pick != FmePattern.KEEP) positions.set(x, y, z, variants[pick])
+                }
+                return@forEach
+            }
             val render = rule.key.renderPosition(quarterTurns = 0)
             rule.cells.forEachBox { minX, minY, minZ, maxX, maxY, maxZ ->
                 for (y in minY..maxY) {
                     if (fmeOwnsHeight(rule.key.scopeKey, y) == ownHeight) positions.fill(minX, y, minZ, maxX, y, maxZ, render)
                 }
             }
-        }
-        rules.filter { it.key.targetable }.forEach { rule ->
-            rule.cells.forEach { x, y, z -> ghosts += FmeWorldReplacement(BlockPos3(x, y, z), rule.key.blockId) }
         }
     }
 
@@ -227,17 +235,19 @@ internal fun buildFmeRenderIndex(
                 rooms.filter { it.name == roomName }.forEach roomLoop@{ room ->
                     val transform = room.transform ?: return@roomLoop
                     roomRules.forEach { rule ->
-                        val render = rule.key.renderPosition(transform.quarterTurns)
+                        val pattern = rule.key.pattern
+                        val variants = rule.key.renderPositions(transform.quarterTurns)
                         rule.cells.forEach { x, y, z ->
+                            val pick = pattern?.pickIndex(x, y, z) ?: 0
+                            if (pick == FmePattern.KEEP) return@forEach
                             val (worldX, worldZ) = transform.toWorld(x, z)
-                            positions.set(worldX, y, worldZ, render)
-                            if (rule.key.targetable) ghosts += FmeWorldReplacement(BlockPos3(worldX, y, worldZ), rule.key.blockId)
+                            positions.set(worldX, y, worldZ, variants[pick])
                         }
                     }
                 }
             }
     }
-    return FmeRenderIndex(positions.build(), globalTypes, locationTypes, roomTypes, ghosts, phaseTypes)
+    return FmeRenderIndex(positions.build(), globalTypes, locationTypes, roomTypes, phaseTypes)
 }
 
 /**
@@ -282,9 +292,16 @@ internal fun Map<String, BlockAppearance>.typeAppearance(sourceBlockId: String):
 private fun List<FmeTypeReplacement>.toAppearanceMap(): Map<String, BlockAppearance> =
     associate { it.sourceBlockId to BlockAppearance(it.blockId, it.tintRgb, it.properties, preserveShape = it.preserveShape) }
 
-private val FmeRuleKey.targetable: Boolean get() = ghost && blockId != "minecraft:air"
+/** A visual block the crosshair can hit: drawn over air, and not air itself. */
+internal val FmeRenderPosition.targetable: Boolean get() = ghost && appearance.blockId != FME_AIR
 
-private fun FmeRuleKey.renderPosition(quarterTurns: Int) = FmeRenderPosition(
+private fun FmeRuleKey.renderPosition(quarterTurns: Int) = renderPosition(blockId, properties, quarterTurns)
+
+/** One per pattern entry, in entry order, or just the rule's own block. */
+private fun FmeRuleKey.renderPositions(quarterTurns: Int): List<FmeRenderPosition> =
+    pattern?.entries?.map { renderPosition(it.blockId, it.properties, quarterTurns) } ?: listOf(renderPosition(quarterTurns))
+
+private fun FmeRuleKey.renderPosition(blockId: String, properties: Map<String, String>, quarterTurns: Int) = FmeRenderPosition(
     sourceBlockId = sourceBlockId,
     ghost = ghost,
     appearance = BlockAppearance(
@@ -319,6 +336,49 @@ private fun roomCellChunks(packed: Long): List<Pair<Int, Int>> {
 }
 
 internal data class FmeRayBoxHit(val face: BlockFace, val distanceSq: Double, val point: Vec3d)
+
+/** Visits the cells [ray] crosses from its start, in order, until [visit] returns a result. */
+internal fun <T> walkRayCells(ray: CameraRay, visit: (Int, Int, Int) -> T?): T? {
+    val start = ray.start
+    val dx = ray.end.x - start.x
+    val dy = ray.end.y - start.y
+    val dz = ray.end.z - start.z
+    var x = floor(start.x).toInt()
+    var y = floor(start.y).toInt()
+    var z = floor(start.z).toInt()
+    val stepX = sign(dx).toInt()
+    val stepY = sign(dy).toInt()
+    val stepZ = sign(dz).toInt()
+    fun firstCrossing(origin: Double, cell: Int, delta: Double): Double = when {
+        delta > 0.0 -> (cell + 1 - origin) / delta
+        delta < 0.0 -> (cell - origin) / delta
+        else -> Double.POSITIVE_INFINITY
+    }
+    var nextX = firstCrossing(start.x, x, dx)
+    var nextY = firstCrossing(start.y, y, dy)
+    var nextZ = firstCrossing(start.z, z, dz)
+    val stepTX = if (dx == 0.0) Double.POSITIVE_INFINITY else abs(1.0 / dx)
+    val stepTY = if (dy == 0.0) Double.POSITIVE_INFINITY else abs(1.0 / dy)
+    val stepTZ = if (dz == 0.0) Double.POSITIVE_INFINITY else abs(1.0 / dz)
+    var t = 0.0
+    while (t <= 1.0) {
+        visit(x, y, z)?.let { return it }
+        if (nextX <= nextY && nextX <= nextZ) {
+            t = nextX
+            nextX += stepTX
+            x += stepX
+        } else if (nextY <= nextZ) {
+            t = nextY
+            nextY += stepTY
+            y += stepY
+        } else {
+            t = nextZ
+            nextZ += stepTZ
+            z += stepZ
+        }
+    }
+    return null
+}
 
 internal fun rayBoxHit(ray: CameraRay, pos: BlockPos3): FmeRayBoxHit? {
     val start = ray.start

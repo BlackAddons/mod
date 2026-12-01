@@ -24,6 +24,7 @@ import org.blackaddons.api.world.BlockAppearanceSource
 import org.blackaddons.api.world.BlockAppearances
 import org.blackaddons.api.world.BlockPos3
 import org.blackaddons.core.ui.screen.fme.FmeScreen
+import org.blackaddons.core.ui.screen.fme.FmeSelectionMenu
 import java.util.concurrent.TimeUnit
 
 /** Local-only block appearance edits per profile. The world state never changes. */
@@ -51,8 +52,11 @@ object Fme : Feature(
     internal var lastRenderContext: FmeActiveContext? = null
     internal val preloaded = HashMap<FmeActiveContext, FmeRenderIndex>()
     internal var preloading: Cancellation? = null
-    internal val undoHistory = ArrayDeque<FmeSnapshot>()
-    internal val redoHistory = ArrayDeque<FmeSnapshot>()
+    internal val undoHistory = ArrayDeque<FmeHistoryStep>()
+    internal val redoHistory = ArrayDeque<FmeHistoryStep>()
+    internal val selection = FmeSelectionState()
+    /** Our own selection menu opens a screen too; that one keeps Edit Mode on. */
+    internal var selectionMenuOpen = false
     private val blockCatalog by lazy(Platform.world::registeredBlocks)
     private val blocksById by lazy { blockCatalog.associateBy { it.blockId } }
     private val knownBlockIds by lazy { blocksById.keys }
@@ -91,6 +95,7 @@ object Fme : Feature(
                 persistReplacements()
                 refreshRendering()
             },
+            selectionLines = ::selectionLines,
         )
     }
 
@@ -114,13 +119,15 @@ object Fme : Feature(
     private val anyBlockKey by keybind("Toggle Any Block")
         .withDescription("In Edit Mode, switch between replacing only the clicked block type and any block at that position.")
     private val pickBlockKey by keybind("Pick Block", Keys.MOUSE_MIDDLE, InputType.MOUSE)
-        .withDescription("In Edit Mode, select the block you are looking at.")
+        .withDescription("In Edit Mode, select the block you are looking at. Hold Ctrl to copy its state too.")
     private val ghostBlockKey by keybind("Place Ghost Block", Keys.G)
         .withDescription("In Edit Mode, place a visual block against the face you are looking at.")
     private val undoKey by keybind("Undo")
         .withDescription("In Edit Mode, take back the last FME edit.")
     private val redoKey by keybind("Redo")
         .withDescription("In Edit Mode, reapply the last undone FME edit.")
+    private val selectionMenuKey by keybind("Selection Menu")
+        .withDescription("In Edit Mode, open what you can do with the selection: Fill, Replace, Copy, Paste and more. Shift+left/right-click selects its corners.")
     private val selectedBlock by string("Selected Block", "minecraft:stone", maxLength = 128).hidden()
     private val selectedState by string("Selected State", "", maxLength = 512).hidden()
     private val selectedShape by string("Selected Shape", FmeShape.AUTO.name, maxLength = 16).hidden()
@@ -158,6 +165,7 @@ object Fme : Feature(
                 ghostBlockKey.matches(event) -> worldEditor.placeGhostBlock()
                 undoKey.matches(event) -> changeHistory(undo = true)
                 redoKey.matches(event) -> changeHistory(undo = false)
+                selectionMenuKey.matches(event) -> openSelectionMenu()
             }
         }
         register<MouseClickEvent> {
@@ -174,13 +182,17 @@ object Fme : Feature(
                 ghostBlockKey.matches(event) -> worldEditor.placeGhostBlock()
                 undoKey.matches(event) -> changeHistory(undo = true)
                 redoKey.matches(event) -> changeHistory(undo = false)
-                event.button in EDIT_BUTTONS -> worldEditor.handleClick(event.button)
+                selectionMenuKey.matches(event) -> openSelectionMenu()
+                event.button in EDIT_BUTTONS -> if (!handleSelectionClick(event.button, event.shift)) worldEditor.handleClick(event.button)
                 else -> return@register
             }
             event.cancelled = true
         }
-        register<GuiEvent.Open> { setEditMode(false) }
-        register<RenderWorldEvent> { renderEditTarget() }
+        register<GuiEvent.Open> { if (!selectionMenuOpen && !Platform.screenHost.chatOpen) setEditMode(false) }
+        register<RenderWorldEvent> {
+            renderEditTarget()
+            renderSelection()
+        }
         register<DungeonTileScannedEvent> {
             if (!renderingEnabled || !hasDungeonRules()) return@register
             scannerRefresh?.cancel()
@@ -190,12 +202,15 @@ object Fme : Feature(
             }
         }
         register<ClientTickEvent.Post> {
+            if (selectionMenuOpen && !Platform.screenHost.anyScreenOpen) selectionMenuOpen = false
             if (!renderingEnabled) return@register
             val context = activeContext()
             if (context != lastRenderContext) refreshRendering(context, reusePreloaded = true)
         }
         register<WorldChangeEvent> {
             setEditMode(false)
+            cancelSelectionJob()
+            clearSelection()
             scannerRefresh?.cancel()
             scannerRefresh = null
             lastRenderContext = null
@@ -211,6 +226,7 @@ object Fme : Feature(
 
     override fun onDisable() {
         setEditMode(false)
+        cancelSelectionJob()
         rules.cancelPendingTint()
         renderingEnabled = false
         scannerRefresh?.cancel()
@@ -244,6 +260,16 @@ object Fme : Feature(
     }
 
     fun selectedProperties(): Map<String, String> = parseFmeState(selectedState.value)
+
+    internal fun isKnownBlock(id: String): Boolean = id in knownBlockIds
+
+    /* Next tick, like the commands, so the input that opened it is done before the screen shows. */
+    internal fun openSelectionMenu() {
+        Platform.scheduler.schedule(0) {
+            selectionMenuOpen = true
+            FmeSelectionMenu.openInWorld()
+        }
+    }
 
     internal fun selectedBlockShape(): FmeShape = FmeShape.entries.firstOrNull { it.name == selectedShape.value } ?: FmeShape.AUTO
 
@@ -399,6 +425,9 @@ object Fme : Feature(
     fun canUndo(): Boolean = undoHistory.isNotEmpty()
     fun canRedo(): Boolean = redoHistory.isNotEmpty()
 
+    /** What the next undo or redo takes back, when a selection edit named it. */
+    internal fun historyLabel(undo: Boolean): String? = (if (undo) undoHistory else redoHistory).lastOrNull()?.label
+
     internal fun setTypeReplacement(
         scope: FmeScope,
         scopeKey: String,
@@ -417,22 +446,31 @@ object Fme : Feature(
     fun undo(): Boolean {
         cancelTintApply()
         val target = undoHistory.removeLastOrNull() ?: return false
-        redoHistory.addLast(snapshot())
-        restore(target)
+        redoHistory.addLast(FmeHistoryStep(snapshot(), target.label))
+        restore(target.snapshot)
         return true
     }
 
     fun redo(): Boolean {
         cancelTintApply()
         val target = redoHistory.removeLastOrNull() ?: return false
-        undoHistory.addLast(snapshot())
-        restore(target)
+        undoHistory.addLast(FmeHistoryStep(snapshot(), target.label))
+        restore(target.snapshot)
         return true
     }
 
     internal fun changeHistory(undo: Boolean) {
+        val label = historyLabel(undo)
         val changed = if (undo) undo() else redo()
-        if (changed) Toasts.show(if (undo) tr("undo_done", "Undid the last FME edit.") else tr("redo_done", "Redid the last FME edit."))
+        if (!changed) return
+        Toasts.show(
+            when {
+                label != null && undo -> tr("undo_named", "Undid: %s", label)
+                label != null -> tr("redo_named", "Redid: %s", label)
+                undo -> tr("undo_done", "Undid the last FME edit.")
+                else -> tr("redo_done", "Redid the last FME edit.")
+            },
+        )
     }
 
     private val appearanceSource = object : BlockAppearanceSource {
@@ -507,6 +545,22 @@ object Fme : Feature(
         return rules.setProperties(group, shape) { stored ->
             val world = Platform.world.rotateProperties(group.blockId, stored, turns).withFmeEdits(edits)
             Platform.world.rotateProperties(group.blockId, world, -turns)
+        }
+    }
+
+    /** The group's pattern as seen in the world, or its single block when it has none. */
+    internal fun groupPattern(group: FmeManagedGroup): FmePattern {
+        val turns = storedTurns(group)
+        val stored = group.pattern ?: FmePattern.single(group.blockId, group.ruleKeys.firstOrNull()?.properties.orEmpty())
+        return stored.mapEntries { it.copy(properties = Platform.world.rotateProperties(it.blockId, it.properties, turns)) }
+    }
+
+    /** Replaces what the group draws with [pattern], given world-facing. One block at 100% makes it a plain edit again. */
+    internal fun setGroupPattern(group: FmeManagedGroup, pattern: FmePattern): Boolean {
+        val turns = storedTurns(group)
+        val seeded = group.pattern?.let { pattern.copy(seed = it.seed) } ?: pattern
+        return rules.setPositionPattern(group, seeded) { world ->
+            world.mapEntries { it.copy(properties = Platform.world.rotateProperties(it.blockId, it.properties, -turns)) }
         }
     }
 

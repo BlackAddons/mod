@@ -6136,6 +6136,26 @@ public final class org/blackaddons/api/ui/screen/ContextMenu$Separator : org/bla
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/blackaddons/api/ui/screen/GridPicker : org/blackaddons/api/ui/screen/Popover {
+	public static final field Companion Lorg/blackaddons/api/ui/screen/GridPicker$Companion;
+	public fun <init> (FFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (FFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun onShow ()V
+	public fun render (FFF)V
+}
+
+public final class org/blackaddons/api/ui/screen/GridPicker$Companion {
+	public final fun match (Ljava/util/List;Ljava/lang/String;)Ljava/util/List;
+}
+
+public final class org/blackaddons/api/ui/screen/GridPicker$Entry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/awt/Color;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/awt/Color;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAccent ()Ljava/awt/Color;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getName ()Ljava/lang/String;
+}
+
 public final class org/blackaddons/api/ui/screen/ListEditorScreen : org/blackaddons/api/ui/screen/ModalPanel {
 	public fun <init> (Lorg/blackaddons/api/feature/settings/impl/ListSetting;Ljava/lang/String;)V
 	public synthetic fun <init> (Lorg/blackaddons/api/feature/settings/impl/ListSetting;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -8191,6 +8211,7 @@ public abstract interface class org/blackaddons/api/world/WorldHost {
 	public abstract fun isLoaded ()Z
 	public abstract fun isSingleplayer ()Z
 	public fun itemFrames (Lorg/blackaddons/api/world/Box3d;)Ljava/util/List;
+	public fun mirrorProperties (Ljava/lang/String;Ljava/util/Map;Z)Ljava/util/Map;
 	public fun placementAt (Ljava/lang/String;Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/player/BlockFace;Lorg/blackaddons/api/world/Vec3d;)Lorg/blackaddons/api/world/BlockPlacement;
 	public fun playerRotation (Ljava/lang/String;)Lkotlin/Pair;
 	public fun playerUuid (Ljava/lang/String;)Ljava/util/UUID;
@@ -8213,6 +8234,7 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 	public static fun flattenLegacyBlock (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;)Lorg/blackaddons/api/world/BlockPlacement;
 	public static fun getRegisteredBlocks (Lorg/blackaddons/api/world/WorldHost;)Ljava/util/List;
 	public static fun itemFrames (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/Box3d;)Ljava/util/List;
+	public static fun mirrorProperties (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;Ljava/util/Map;Z)Ljava/util/Map;
 	public static fun placementAt (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/player/BlockFace;Lorg/blackaddons/api/world/Vec3d;)Lorg/blackaddons/api/world/BlockPlacement;
 	public static fun playerRotation (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;)Lkotlin/Pair;
 	public static fun playerUuid (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;)Ljava/util/UUID;

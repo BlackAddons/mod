@@ -167,6 +167,19 @@ internal class FmeRules(
         return true
     }
 
+    /** [pattern] comes world-facing; [rotate] turns it into the stored, room-local one per rule. */
+    fun setPositionPattern(group: FmeManagedGroup, pattern: FmePattern, rotate: (FmePattern) -> FmePattern): Boolean {
+        if (group.kind != FmeManagedKind.POSITION || pattern.entries.any { !isKnownBlock(it.blockId) }) return false
+        cancelPendingTint()
+        val before = snapshot()
+        if (!replacements.updatePattern(group.ruleKeys, rotate(pattern))) return false
+        invalidate()
+        remember(before)
+        persistReplacements()
+        refreshRendering()
+        return true
+    }
+
     /** A null [shape] keeps each rule's own. */
     fun setProperties(group: FmeManagedGroup, shape: FmeShape? = null, change: (Map<String, String>) -> Map<String, String>): Boolean {
         cancelPendingTint()
@@ -295,6 +308,7 @@ internal class FmeRules(
                     updatedAt = grouped.maxOf(FmePositionRule::updatedAt),
                     ruleKeys = grouped.mapTo(linkedSetOf(), FmePositionRule::key),
                     positions = grouped.sumOf { it.cells.size },
+                    pattern = first.pattern,
                 )
             }
         (types + positions).sortedByDescending(FmeManagedGroup::updatedAt)

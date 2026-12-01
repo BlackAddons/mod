@@ -117,7 +117,7 @@ internal class InventoryButtonPopover(
         icon.render(x, y, w - FIELD_H - Theme.PADDING_SMALL, FIELD_H, mouseX, mouseY)
         val px = x + w - FIELD_H
         val hovered = widgets.clickable(px, y, FIELD_H, FIELD_H) {
-            UiManager.push(IconPicker(card.x, card.x + card.w, y, button.icon) { icon.text = it })
+            UiManager.push(iconPicker(card.x, card.x + card.w, y, button.icon) { icon.text = it })
         }
         Render.rect(px, y, FIELD_H, FIELD_H, if (hovered) Theme.SURFACE_HOVER else Theme.SURFACE, Theme.RADIUS_SMALL)
         Render.hollowRect(px, y, FIELD_H, FIELD_H, 1f, if (hovered) Theme.TEXT_MUTED else Theme.BORDER, Theme.RADIUS_SMALL)

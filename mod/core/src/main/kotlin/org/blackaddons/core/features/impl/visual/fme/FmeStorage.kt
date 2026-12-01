@@ -18,11 +18,15 @@ internal class FmeShared(
     val favorites: List<String>,
 ) {
     val fitsInProfile: Boolean
-        get() = positions.sumOf { it.cells.size.toLong() } <= MAX_PROFILE_CELLS &&
-            positions.sumOf { it.cells.boxCount.toLong() } <= MAX_PROFILE_BOXES
+        get() = fmeFitsInProfile(positions)
 }
 
-private const val MAX_PROFILE_CELLS = 8_000_000L
+/** Whether a profile holding [positions] still loads back whole; the loader stops at these budgets. */
+internal fun fmeFitsInProfile(positions: List<FmePositionRule>): Boolean =
+    positions.sumOf { it.cells.size.toLong() } <= FME_MAX_PROFILE_CELLS &&
+        positions.sumOf { it.cells.boxCount.toLong() } <= MAX_PROFILE_BOXES
+
+internal const val FME_MAX_PROFILE_CELLS = 8_000_000L
 private const val MAX_PROFILE_BOXES = 400_000L
 
 private const val MAX_PROFILE_BYTES = 32L * 1024L * 1024L
@@ -203,6 +207,7 @@ internal class FmeStorage(
             .sortedWith(compareBy(
                 { it.key.scope }, { it.key.scopeKey }, { it.key.sourceBlockId }, { it.key.blockId },
                 { it.key.ghost }, { it.key.tintRgb }, { it.key.enabled }, { it.key.properties.toString() }, { it.key.preserveShape },
+                { it.key.pattern?.format() }, { it.key.pattern?.seed },
             ))
             .map { it.stored() },
         typeRules = types
@@ -319,6 +324,8 @@ internal class FmeStorage(
         val updatedAt: Long? = null,
         val state: JsonObject? = null,
         val preserveShape: Boolean? = null,
+        val pattern: List<StoredPatternEntry>? = null,
+        val seed: Long? = null,
         val cells: List<String>? = null,
         val positions: List<StoredPosition>? = null,
     ) {
@@ -336,6 +343,7 @@ internal class FmeStorage(
                 enabled = enabled ?: true,
                 properties = state?.let(::parseFmeProperties).orEmpty(),
                 preserveShape = preserveShape,
+                pattern = parsePattern(),
             )
             val rules = positions.orEmpty()
                 .groupBy { it.state?.let(::parseFmeProperties).orEmpty() }
@@ -352,7 +360,25 @@ internal class FmeStorage(
             cells.orEmpty().forEach { text -> parseCell(text)?.let { box -> if (budget.take(box.volume, boxes = 1)) box.addTo(boxes) } }
             return (rules + FmePositionRule(key, boxes.build(), updatedAt ?: 0L)).filterNot { it.cells.isEmpty() }
         }
+
+        /** Invalid entries get skipped; percents past 100 shrink to fit, and one block over everything is a plain edit. */
+        private fun parsePattern(): FmePattern? {
+            val entries = pattern.orEmpty().mapNotNull { stored ->
+                val block = stored.block?.takeIf(::isValidFmeBlockId) ?: return@mapNotNull null
+                val weight = stored.weight?.takeIf { it > 0.0 && it.isFinite() } ?: return@mapNotNull null
+                FmePatternEntry(block, stored.state?.let(::parseFmeProperties).orEmpty(), weight)
+            }
+            if (entries.isEmpty()) return null
+            val scale = (FmePattern.FULL / entries.sumOf(FmePatternEntry::weight)).coerceAtMost(1.0)
+            return FmePattern(entries.map { it.copy(weight = it.weight * scale) }, seed ?: 0L).takeUnless { it.isPlain }
+        }
     }
+
+    private data class StoredPatternEntry(
+        val block: String? = null,
+        val weight: Double? = null,
+        val state: JsonObject? = null,
+    )
 
     private data class StoredPosition(
         val x: Int? = null,
@@ -402,6 +428,10 @@ internal class FmeStorage(
         updatedAt = updatedAt.takeUnless { it == 0L },
         state = key.properties.takeIf(Map<String, String>::isNotEmpty)?.let(::fmePropertiesJson),
         preserveShape = key.preserveShape,
+        pattern = key.pattern?.entries?.map { entry ->
+            StoredPatternEntry(entry.blockId, entry.weight, entry.properties.takeIf(Map<String, String>::isNotEmpty)?.let(::fmePropertiesJson))
+        },
+        seed = key.pattern?.seed,
         cells = buildList {
             cells.forEachBox { minX, minY, minZ, maxX, maxY, maxZ ->
                 add(if (minX == maxX && minY == maxY && minZ == maxZ) "$minX,$minY,$minZ" else "$minX,$minY,$minZ,$maxX,$maxY,$maxZ")
@@ -422,7 +452,7 @@ internal class FmeStorage(
     )
 
     private class CellBudget {
-        private var cellsLeft = MAX_PROFILE_CELLS
+        private var cellsLeft = FME_MAX_PROFILE_CELLS
         private var boxesLeft = MAX_PROFILE_BOXES
         var exceeded = false
             private set
