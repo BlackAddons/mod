@@ -1360,6 +1360,14 @@ public final class org/blackaddons/api/event/render/DisconnectConfirmationEvent 
 	public final fun setConfirm (Z)V
 }
 
+public final class org/blackaddons/api/event/render/ExperimentalWorldWarningEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/Cancellable {
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public synthetic fun <init> (ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getCancelled ()Z
+	public fun setCancelled (Z)V
+}
+
 public final class org/blackaddons/api/event/render/FireOverlayRenderEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/Cancellable {
 	public fun <init> ()V
 	public fun <init> (Z)V

@@ -652,6 +652,10 @@
         "confirm_disconnect": {
           "name": "Confirmar desconexión",
           "desc": "Pregunta antes de salir de un servidor, en una pequeña tarjeta bajo el botón Desconectar."
+        },
+        "skip_experimental_warning": {
+          "name": "Omitir aviso de mundo experimental",
+          "desc": "Carga los mundos con ajustes experimentales sin el aviso de copia de seguridad, como si pulsaras \"¡Sé lo que hago!\"."
         }
       }
     },

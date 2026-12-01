@@ -31,6 +31,9 @@ object ScreenQol : Feature(
     val confirmDisconnect by boolean("Confirm Disconnect", default = false)
         .withDescription("Ask before leaving a server, in a small card under the Disconnect button.")
 
+    val skipExperimentalWarning by boolean("Skip Experimental World Warning", default = false)
+        .withDescription("Loads worlds using experimental settings without the backup prompt, as if you clicked \"I Know What I'm Doing!\".")
+
     override fun init() {
         register<FireOverlayRenderEvent> {
             if (removeFireOverlay.value) {
@@ -67,6 +70,12 @@ object ScreenQol : Feature(
 
         register<LinkConfirmationEvent> {
             if (disableLinkConfirmation.value || disableCommandConfirmation.value) {
+                event.cancelled = true
+            }
+        }
+
+        register<ExperimentalWorldWarningEvent> {
+            if (skipExperimentalWarning.value) {
                 event.cancelled = true
             }
         }

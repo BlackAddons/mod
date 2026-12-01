@@ -652,6 +652,10 @@
         "confirm_disconnect": {
           "name": "Confirm Disconnect",
           "desc": "Ask before leaving a server, in a small card under the Disconnect button."
+        },
+        "skip_experimental_warning": {
+          "name": "Skip Experimental World Warning",
+          "desc": "Loads worlds using experimental settings without the backup prompt, as if you clicked \"I Know What I'm Doing!\"."
         }
       }
     },
