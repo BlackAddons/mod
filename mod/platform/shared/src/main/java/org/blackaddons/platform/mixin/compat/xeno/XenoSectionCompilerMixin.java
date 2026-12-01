@@ -18,30 +18,43 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "com.xeno.client.common.render.chunk.XenoSectionCompiler", remap = false)
 public abstract class XenoSectionCompilerMixin {
     @WrapOperation(
-        method = "compile",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/world/level/chunk/PalettedContainer;get(III)Ljava/lang/Object;"
-        ),
-        remap = false
+            method = "compile",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/xeno/client/common/render/chunk/XenoSectionCompiler;unpackBlockSection(Lnet/minecraft/world/level/chunk/PalettedContainer;[I[Lnet/minecraft/world/level/block/state/BlockState;[Lnet/minecraft/world/level/block/state/BlockState;)Z"
+            ),
+            remap = false
     )
-    private Object blackaddons$remapFmeState(
-        PalettedContainer<BlockState> container,
-        int relX,
-        int relY,
-        int relZ,
-        Operation<Object> original,
-        @Local(argsOnly = true) SectionPos sectionPos,
-        @Local(argsOnly = true) RenderSectionRegion region
+    private boolean blackaddons$remapFmeStates(
+            PalettedContainer<BlockState> container,
+            int[] outIds,
+            BlockState[] outStates,
+            BlockState[] paletteCache,
+            Operation<Boolean> original,
+            @Local(argsOnly = true) SectionPos sectionPos,
+            @Local(argsOnly = true) RenderSectionRegion region
     ) {
-        BlockState state = (BlockState) original.call(container, relX, relY, relZ);
+        if (!original.call(container, outIds, outStates, paletteCache)) {
+            return false;
+        }
         Level level = Minecraft.getInstance().level;
         if (level == null) {
-            return state;
+            return true;
         }
-        int x = sectionPos.minBlockX() + relX;
-        int y = sectionPos.minBlockY() + relY;
-        int z = sectionPos.minBlockZ() + relZ;
-        return FmeBlockRemapper.remap(state, x, y, z, region, level);
+        int minX = sectionPos.minBlockX();
+        int minY = sectionPos.minBlockY();
+        int minZ = sectionPos.minBlockZ();
+        int idx = 0;
+        for (int relY = 0; relY < 16; relY++) {
+            int y = minY + relY;
+            for (int relZ = 0; relZ < 16; relZ++) {
+                int z = minZ + relZ;
+                for (int relX = 0; relX < 16; relX++) {
+                    outStates[idx] = FmeBlockRemapper.remap(outStates[idx], minX + relX, y, z, region, level);
+                    idx++;
+                }
+            }
+        }
+        return true;
     }
 }
