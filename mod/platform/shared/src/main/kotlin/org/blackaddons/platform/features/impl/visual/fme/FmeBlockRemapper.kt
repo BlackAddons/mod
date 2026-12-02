@@ -72,8 +72,12 @@ object FmeBlockRemapper {
         }
         if (textureOnly(original, mapped, appearance)) {
             val cache = textureStates.get()
-            if (cache.size >= THREAD_CACHE_LIMIT) cache.clear()
-            cache[key] = mapped
+            if (mapped === original) {
+                cache.remove(key)
+            } else {
+                if (cache.size >= THREAD_CACHE_LIMIT) cache.clear()
+                cache[key] = mapped
+            }
             blockEntityStates.get().remove(key)
             return original
         }
