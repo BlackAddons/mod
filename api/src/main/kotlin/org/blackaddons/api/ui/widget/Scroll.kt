@@ -3,8 +3,10 @@ package org.blackaddons.api.ui.widget
 import org.blackaddons.api.ui.anim.DecayAnimation
 import org.blackaddons.api.ui.layout.Rect
 import org.blackaddons.api.ui.render.Render
+import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.ui.theme.Theme.withAlpha
+import kotlin.math.roundToInt
 
 /**
  * Scrolling viewport shared by every surface: offset, wheel easing and a draggable bar.
@@ -58,14 +60,22 @@ class Scroll : InputTarget {
         // Stay at the end if there, otherwise keep the reader's position.
         targetOffset = if (wasAtEnd) maxScroll else targetOffset.coerceIn(0f, maxScroll)
 
-        offset = when {
-            dragging -> targetOffset
-            // A reset or the first scrollable content snaps instead of gliding past the reader.
-            snapNext || (wasAtEnd && !hadRoom) -> targetOffset.also { glide.set(it); snapNext = false }
-            else -> glide.get(targetOffset)
-        }
+        offset = toDevicePixel(
+            when {
+                dragging -> targetOffset
+                snapNext || (wasAtEnd && !hadRoom) -> targetOffset.also { glide.set(it); snapNext = false }
+                else -> glide.get(targetOffset)
+            },
+        )
         layout()
         return offset
+    }
+
+    /* Text baselines land on whole device pixels, so content scrolled by a fraction wobbles inside its boxes. */
+    private fun toDevicePixel(value: Float): Float {
+        val scale = UiManager.pixelScale
+        if (scale <= 0f) return value
+        return ((value * scale).roundToInt() / scale).coerceIn(0f, maxScroll)
     }
 
     /** [update], content under a scissor, then [draw]. */
@@ -179,7 +189,7 @@ class Scroll : InputTarget {
         val travel = track.h - thumb.h
         if (travel <= 0f) return
         targetOffset = maxScroll * ((thumbTop - track.y) / travel).coerceIn(0f, 1f)
-        offset = targetOffset
+        offset = toDevicePixel(targetOffset)
         glide.set(targetOffset)
         layout()
     }
