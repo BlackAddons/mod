@@ -65,6 +65,7 @@ import org.blackaddons.platform.impl.chat.MinecraftChat
 import org.blackaddons.platform.impl.gui.PauseDisconnect
 import org.blackaddons.platform.impl.gui.TitleMenu
 import org.blackaddons.platform.impl.gui.TitleQuickToggles
+import org.blackaddons.platform.impl.world.CustomSkyRenderer
 import org.blackaddons.platform.ui.screen.ScreenOverlay
 import org.blackaddons.platform.util.ClientTicks
 
@@ -110,6 +111,7 @@ class BlackaddonsClient : ClientModInitializer {
             EventBus.post(ClientStoppingEvent)
             BlackaddonsConfig.save()
             MinecraftChat.saveForRestart()
+            CustomSkyRenderer.close()
         }
         ActionExecutor.init()
 

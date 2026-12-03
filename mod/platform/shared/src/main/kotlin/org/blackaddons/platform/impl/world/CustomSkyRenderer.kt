@@ -14,7 +14,8 @@ internal object CustomSkyRenderer {
 
     private val pipelines = EnumMap<SkyStyle, RenderPipeline>(SkyStyle::class.java)
     private val baked = HashMap<SkyBake, GpuTextureView>()
-    private val ubo by lazy { newSkyUniforms(SkyReplacement.UBO_SIZE) }
+    private val uboLazy = lazy { newSkyUniforms(SkyReplacement.UBO_SIZE) }
+    private val ubo by uboLazy
     private var mainPassBuffer: GpuBuffer? = null
 
     @JvmStatic
@@ -28,5 +29,12 @@ internal object CustomSkyRenderer {
         if (viewPass) return
         mainPassBuffer = buffer
         ubo.rotate()
+    }
+
+    fun close() {
+        baked.values.forEach { it.close(); it.texture().close() }
+        baked.clear()
+        if (uboLazy.isInitialized()) ubo.close()
+        mainPassBuffer = null
     }
 }
