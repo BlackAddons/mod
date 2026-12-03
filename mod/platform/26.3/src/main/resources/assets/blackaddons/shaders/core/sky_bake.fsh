@@ -1,6 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
+#include <minecraft:globals.glsl>
 #include <blackaddons:sky_noise.glsl>
 #include <blackaddons:landscape_hills.glsl>
 #include <blackaddons:synthwave.glsl>

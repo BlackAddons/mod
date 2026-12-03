@@ -52,6 +52,7 @@ internal fun renderSkyBake(bake: SkyBake): GpuTextureView {
             .withVertexShader("core/screenquad")
             .withFragmentShader(modId("core/sky_bake"))
             .withShaderDefine(bake.define)
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(ColorTargetState.DEFAULT)
             .build(),
@@ -63,6 +64,7 @@ internal fun renderSkyBake(bake: SkyBake): GpuTextureView {
     return device.createTextureView(texture).also { view ->
         device.createCommandEncoder().createRenderPass({ "BlackAddons ${bake.shader}" }, view, Optional.empty()).use { pass ->
             pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline))
+            RenderSystem.bindDefaultUniforms(pass)
             pass.draw(3, 1, 0, 0)
         }
     }
