@@ -69,8 +69,11 @@ internal sealed class TriggerRef {
                 if (value) action.enabled = true
             }
 
-        override fun detach(profile: ActionProfile) = if (pending) profile.waypoints.take(waypoint) else waypoint.actions.take(action)
-        override fun attach(profile: ActionProfile) = if (pending) profile.waypoints.restore(waypoint) else waypoint.actions.restore(action)
+        /** The last trigger takes its waypoint along, like deleting it from the list. */
+        override fun detach(profile: ActionProfile) =
+            if (pending || waypoint.actions.singleOrNull() === action) profile.waypoints.take(waypoint) else waypoint.actions.take(action)
+        override fun attach(profile: ActionProfile) =
+            if (pending || waypoint.actions.any { it === action }) profile.waypoints.restore(waypoint) else waypoint.actions.restore(action)
     }
 
     class Shortcut(val shortcut: ShortcutAction) : TriggerRef() {
