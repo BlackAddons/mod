@@ -2,18 +2,16 @@ package org.blackaddons.platform.font
 
 import com.mojang.blaze3d.font.GlyphInfo
 import com.mojang.blaze3d.font.GlyphProvider
-import com.mojang.blaze3d.font.TrueTypeGlyphProvider
 import com.mojang.blaze3d.font.UnbakedGlyph
-import com.mojang.blaze3d.platform.TextureUtil
 import it.unimi.dsi.fastutil.ints.IntSet
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.font.FontManager
 import net.minecraft.client.gui.font.FontOption
 import net.minecraft.client.gui.font.FontSet
 import net.minecraft.client.gui.font.glyphs.BakedGlyph
-import net.minecraft.client.gui.font.providers.FreeTypeUtil
 import net.minecraft.resources.Identifier
 import org.blackaddons.api.cosmetics.NickFont
+import org.blackaddons.core.font.GlobalFontRequest
 import org.blackaddons.core.font.NickFontFiles
 import org.blackaddons.core.log.Log
 import org.blackaddons.platform.Blackaddons
@@ -21,10 +19,6 @@ import org.blackaddons.platform.mixin.font.FontManagerAccessor
 import org.blackaddons.platform.mixin.font.FontSetAccessor
 import org.blackaddons.platform.mixin.font.MinecraftFontManagerAccessor
 import org.blackaddons.platform.util.modId
-import org.lwjgl.system.MemoryStack
-import org.lwjgl.system.MemoryUtil
-import org.lwjgl.util.freetype.FT_Face
-import org.lwjgl.util.freetype.FreeType
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
@@ -41,12 +35,14 @@ internal object NickFontSets {
     private const val MAX_FAMILIES = 16
     private const val NICK_PREFIX = "nick/"
 
-    /**
-     * Same as the global font: a TTF at size 11 is as tall as the game's letters. A name doesn't need more than 4x
-     * oversampling, which keeps a family on the vanilla 256 atlas instead of the global font's 2048.
+    /*
+     * Drawn like the global font: a raster per screen scale and per world distance, so a name stays sharp up close on a
+     * nametag. shortcut: screen rasters are fixed at 4x instead of following the GUI scale, rebuild families on a GUI
+     * scale change if names look soft at GUI scale 5+ or rough at 1.
      */
-    private const val SIZE = 11f
-    private const val OVERSAMPLE = 4f
+    private val REQUEST = GlobalFontRequest(oversample2d = 4f, oversampleWorld = 16f)
+
+    val atlasSize = atlasSizeFor(REQUEST, guiScale = 1)
 
     private class Family(val id: Identifier, val set: FontSet, val providers: Map<String, GlyphProvider>) {
         var lastUsed = System.nanoTime()
@@ -83,6 +79,12 @@ internal object NickFontSets {
     }
 
     fun isNickFont(id: Identifier): Boolean = id.namespace == Blackaddons.MOD_ID && id.path.startsWith(NICK_PREFIX)
+
+    fun ownsPage(textureName: String): Boolean = Identifier.tryParse(textureName)?.let(::isNickFont) == true
+
+    val active: Boolean get() = families.isNotEmpty()
+
+    fun worldBucket(pixelsPerUnit: Float): Int = if (active) REQUEST.worldBucket(pixelsPerUnit) else 0
 
     /**
      * Text drew [id] before its family was built: build it now if a name asked for that font this session and its files
@@ -144,29 +146,10 @@ internal object NickFontSets {
         }
     }
 
-    // Same as vanilla's TrueType provider definition, but from a file instead of a resource pack.
-    private fun load(path: Path): GlyphProvider? {
-        val memory = runCatching { Files.newInputStream(path).use(TextureUtil::readResource) }.getOrNull() ?: return null
-        var face: FT_Face? = null
-        return try {
-            synchronized(FreeTypeUtil.LIBRARY_LOCK) {
-                MemoryStack.stackPush().use { stack ->
-                    val pointer = stack.mallocPointer(1)
-                    FreeTypeUtil.assertError(FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), memory, 0L, pointer), "Initializing nick font face")
-                    face = FT_Face.create(pointer.get())
-                }
-                val loaded = requireNotNull(face)
-                require(FreeType.FT_Get_Font_Format(loaded) == "TrueType") { "Not a TrueType font" }
-                FreeTypeUtil.assertError(FreeType.FT_Select_Charmap(loaded, FreeType.FT_ENCODING_UNICODE), "Finding nick font charmap")
-                WholePixelAdvances(TrueTypeGlyphProvider(memory, loaded, SIZE, OVERSAMPLE, 0f, 0f, ""))
-            }
-        } catch (t: Throwable) {
-            Log.main.warn("Nick font {} could not be loaded", path.fileName, t)
-            synchronized(FreeTypeUtil.LIBRARY_LOCK) { face?.let(FreeType::FT_Done_Face) }
-            MemoryUtil.memFree(memory)
-            null
-        }
-    }
+    private fun load(path: Path): GlyphProvider? = runCatching {
+        val family = loadFamily({ Files.newInputStream(path) }, REQUEST, guiScale = 1)
+        WholePixelAdvances(StyledGlyphProvider(family.screens, family.worlds, REQUEST, ownsDelegate = true))
+    }.onFailure { Log.main.warn("Nick font {} could not be loaded", path.fileName, it) }.getOrNull()
 }
 
 /**
@@ -189,18 +172,20 @@ private class WholePixelGlyph(private val delegate: UnbakedGlyph) : UnbakedGlyph
 
     override fun bake(stitcher: UnbakedGlyph.Stitcher): BakedGlyph {
         val baked = delegate.bake(stitcher)
+        val bakedInfo = WholePixelInfo(baked.info())
         return object : BakedGlyph by baked {
-            override fun info(): GlyphInfo = this@WholePixelGlyph.info
+            override fun info(): GlyphInfo = bakedInfo
         }
     }
 }
 
 private class WholePixelInfo(private val delegate: GlyphInfo) : GlyphInfo {
     private val advance = delegate.advance.roundToInt().toFloat()
+    private val boldAdvance = delegate.getAdvance(true).roundToInt().toFloat()
 
     override fun getAdvance(): Float = advance
 
-    override fun getAdvance(bold: Boolean): Float = advance + if (bold) boldOffset else 0f
+    override fun getAdvance(bold: Boolean): Float = if (bold) boldAdvance else advance
 
     override fun getBoldOffset(): Float = delegate.boldOffset
 

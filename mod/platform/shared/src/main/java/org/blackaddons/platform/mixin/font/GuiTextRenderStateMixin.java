@@ -35,7 +35,7 @@ public abstract class GuiTextRenderStateMixin {
 
     @WrapMethod(method = "ensurePrepared")
     private Font.PreparedText blackaddons$prepareScreenGlyphs(Operation<Font.PreparedText> original) {
-        if (!MinecraftGlobalFonts.isMinecraftEnabled()) return original.call();
+        if (!MinecraftGlobalFonts.isEnabled()) return original.call();
         GuiTextRenderState state = (GuiTextRenderState) (Object) this;
         int previous = GlobalFontRenderContext.beginScreen(Math.max(
             length(state.pose.m00(), state.pose.m01()),

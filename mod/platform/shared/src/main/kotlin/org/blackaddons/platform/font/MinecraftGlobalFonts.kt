@@ -32,26 +32,26 @@ object MinecraftGlobalFonts {
     }
 
     @JvmStatic
-    fun useLinearSampling(textureName: String): Boolean = slots.any { it.owns(textureName) }
+    fun useLinearSampling(textureName: String): Boolean = slots.any { it.owns(textureName) } || NickFontSets.ownsPage(textureName)
 
     @JvmStatic
     var stitchingSmoothGlyph = false
 
     @JvmStatic
-    fun isEnabled(): Boolean = minecraft.enabled || world.enabled
-
-    @JvmStatic
-    fun isMinecraftEnabled(): Boolean = minecraft.enabled
+    fun isEnabled(): Boolean = minecraft.enabled || world.enabled || NickFontSets.active
 
     @JvmStatic
     fun atlasSize(textureName: String, smooth: Boolean): Int =
-        if (smooth) slots.firstOrNull { it.owns(textureName) }?.atlasSize ?: VANILLA_ATLAS_SIZE else VANILLA_ATLAS_SIZE
+        if (!smooth) VANILLA_ATLAS_SIZE
+        else slots.firstOrNull { it.owns(textureName) }?.atlasSize
+            ?: if (NickFontSets.ownsPage(textureName)) NickFontSets.atlasSize else VANILLA_ATLAS_SIZE
 
     @JvmStatic
     fun fontRevision(): Int = slots.sumOf { it.fontRevision }
 
     fun worldBucketKey(pixelsPerUnit: Float): Int =
-        minecraft.worldBucket(pixelsPerUnit) * BUCKET_KEY_STRIDE + world.worldBucket(pixelsPerUnit)
+        (minecraft.worldBucket(pixelsPerUnit) * BUCKET_KEY_STRIDE + world.worldBucket(pixelsPerUnit)) * BUCKET_KEY_STRIDE +
+            NickFontSets.worldBucket(pixelsPerUnit)
 
     @JvmStatic
     fun recordAtlasPage(textureName: String, colored: Boolean) {

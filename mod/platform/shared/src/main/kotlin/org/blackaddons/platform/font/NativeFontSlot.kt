@@ -24,8 +24,6 @@ import java.nio.file.Files
 import kotlin.math.ceil
 
 internal class NativeFontSlot(private val fontId: Identifier) {
-    private val tr = I18n.scope("blackaddons.global_font_screen")
-
     private val retryGate = GlobalFontRetryGate()
 
     @Volatile private var request: GlobalFontRequest? = null
@@ -241,64 +239,6 @@ internal class NativeFontSlot(private val fontId: Identifier) {
         else -> error(tr("no_files_selected", "No font files were selected"))
     }
 
-    private fun loadFamily(open: () -> InputStream, request: GlobalFontRequest, guiScale: Int): ProviderFamily {
-        val memory = SharedFontMemory(open().use(TextureUtil::readResource))
-        val loaded = LinkedHashMap<Float, GlyphProvider>()
-        return try {
-            fun provider(oversample: Float): GlyphProvider =
-                loaded.getOrPut(oversample) { loadOutlineFont(memory, request, oversample) }
-
-            ProviderFamily(
-                SCREEN_SCALE_BUCKETS.map { provider(request.screenOversample(it, guiScale)) },
-                request.worldOversamples.map(::provider),
-                loaded.values.toList(),
-            )
-        } catch (t: Throwable) {
-            loaded.values.forEach(GlyphProvider::close)
-            throw t
-        } finally {
-            memory.release()
-        }
-    }
-
-    private fun loadOutlineFont(memory: SharedFontMemory, request: GlobalFontRequest, oversample: Float): GlyphProvider {
-        var face: FT_Face? = null
-        try {
-            synchronized(FreeTypeUtil.LIBRARY_LOCK) {
-                MemoryStack.stackPush().use { stack ->
-                    val pointer = stack.mallocPointer(1)
-                    FreeTypeUtil.assertError(
-                        FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), memory.buffer, 0L, pointer),
-                        tr("initializing_face", "Initializing global font face"),
-                    )
-                    face = FT_Face.create(pointer.get())
-                }
-                val loadedFace = requireNotNull(face)
-                require(FreeType.FT_IS_SCALABLE(loadedFace)) {
-                    tr("font_not_scalable", "Bitmap-only fonts are not supported")
-                }
-                FreeTypeUtil.assertError(
-                    FreeType.FT_Select_Charmap(loadedFace, FreeType.FT_ENCODING_UNICODE),
-                    tr("finding_charmap", "Finding global font Unicode charmap"),
-                )
-                return NativeFreeTypeGlyphProvider(
-                    memory, loadedFace, request.rasterSize, oversample,
-                    request.shiftX, request.shiftY,
-                    request.outline.width.takeIf { request.outline.enabled } ?: 0f,
-                    request.outline.colorArgb,
-                    request.shadow.colorArgb.takeIf { request.shadow.enabled } ?: 0,
-                    request.shadow.offsetX,
-                    request.shadow.offsetY,
-                )
-            }
-        } catch (t: Throwable) {
-            synchronized(FreeTypeUtil.LIBRARY_LOCK) {
-                face?.let { FreeType.FT_Done_Face(it) }
-            }
-            throw t
-        }
-    }
-
     private fun fontSet(): FontSet? {
         val mc = Minecraft.getInstance()
         val manager = fontManager(mc) as? FontManagerAccessor ?: return null
@@ -314,26 +254,84 @@ internal class NativeFontSlot(private val fontId: Identifier) {
         grayscaleAtlasPages = 0
         coloredAtlasPages = 0
     }
-
-    private fun atlasSizeFor(request: GlobalFontRequest, guiScale: Int): Int {
-        val oversampling = ceil(maxOf(request.screenBase(guiScale), request.oversampleWorld)).toInt().coerceAtLeast(1)
-        val requested = ATLAS_PIXELS_PER_OVERSAMPLE * oversampling
-        return requested.coerceAtMost(MAX_CUSTOM_ATLAS_SIZE)
-    }
-
-    private data class ProviderFamily(
-        val screens: List<GlyphProvider>,
-        val worlds: List<GlyphProvider>,
-        private val owned: List<GlyphProvider>,
-    ) {
-        fun close() = owned.forEach(GlyphProvider::close)
-    }
-
-    private companion object {
-        val SCREEN_SCALE_BUCKETS = listOf(1, 2, 4)
-        const val ATLAS_PIXELS_PER_OVERSAMPLE = 512
-        const val MAX_CUSTOM_ATLAS_SIZE = 2048
-    }
 }
 
 internal const val VANILLA_ATLAS_SIZE = 256
+
+private val tr = I18n.scope("blackaddons.global_font_screen")
+
+private val SCREEN_SCALE_BUCKETS = listOf(1, 2, 4)
+private const val ATLAS_PIXELS_PER_OVERSAMPLE = 512
+private const val MAX_CUSTOM_ATLAS_SIZE = 2048
+
+internal fun atlasSizeFor(request: GlobalFontRequest, guiScale: Int): Int {
+    val oversampling = ceil(maxOf(request.screenBase(guiScale), request.oversampleWorld)).toInt().coerceAtLeast(1)
+    val requested = ATLAS_PIXELS_PER_OVERSAMPLE * oversampling
+    return requested.coerceAtMost(MAX_CUSTOM_ATLAS_SIZE)
+}
+
+internal data class ProviderFamily(
+    val screens: List<GlyphProvider>,
+    val worlds: List<GlyphProvider>,
+    private val owned: List<GlyphProvider>,
+) {
+    fun close() = owned.forEach(GlyphProvider::close)
+}
+
+internal fun loadFamily(open: () -> InputStream, request: GlobalFontRequest, guiScale: Int): ProviderFamily {
+    val memory = SharedFontMemory(open().use(TextureUtil::readResource))
+    val loaded = LinkedHashMap<Float, GlyphProvider>()
+    return try {
+        fun provider(oversample: Float): GlyphProvider =
+            loaded.getOrPut(oversample) { loadOutlineFont(memory, request, oversample) }
+
+        ProviderFamily(
+            SCREEN_SCALE_BUCKETS.map { provider(request.screenOversample(it, guiScale)) },
+            request.worldOversamples.map(::provider),
+            loaded.values.toList(),
+        )
+    } catch (t: Throwable) {
+        loaded.values.forEach(GlyphProvider::close)
+        throw t
+    } finally {
+        memory.release()
+    }
+}
+
+private fun loadOutlineFont(memory: SharedFontMemory, request: GlobalFontRequest, oversample: Float): GlyphProvider {
+    var face: FT_Face? = null
+    try {
+        synchronized(FreeTypeUtil.LIBRARY_LOCK) {
+            MemoryStack.stackPush().use { stack ->
+                val pointer = stack.mallocPointer(1)
+                FreeTypeUtil.assertError(
+                    FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), memory.buffer, 0L, pointer),
+                    tr("initializing_face", "Initializing global font face"),
+                )
+                face = FT_Face.create(pointer.get())
+            }
+            val loadedFace = requireNotNull(face)
+            require(FreeType.FT_IS_SCALABLE(loadedFace)) {
+                tr("font_not_scalable", "Bitmap-only fonts are not supported")
+            }
+            FreeTypeUtil.assertError(
+                FreeType.FT_Select_Charmap(loadedFace, FreeType.FT_ENCODING_UNICODE),
+                tr("finding_charmap", "Finding global font Unicode charmap"),
+            )
+            return NativeFreeTypeGlyphProvider(
+                memory, loadedFace, request.rasterSize, oversample,
+                request.shiftX, request.shiftY,
+                request.outline.width.takeIf { request.outline.enabled } ?: 0f,
+                request.outline.colorArgb,
+                request.shadow.colorArgb.takeIf { request.shadow.enabled } ?: 0,
+                request.shadow.offsetX,
+                request.shadow.offsetY,
+            )
+        }
+    } catch (t: Throwable) {
+        synchronized(FreeTypeUtil.LIBRARY_LOCK) {
+            face?.let { FreeType.FT_Done_Face(it) }
+        }
+        throw t
+    }
+}
