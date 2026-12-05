@@ -276,11 +276,15 @@ internal data class WaypointDefinition(
     var shape: WaypointShape = WaypointShape.CYLINDER,
     var reuseCooldownSeconds: Float = 0.0f,
     var actions: MutableList<WaypointAction> = mutableListOf(),
+    var radiusZ: Double? = null,
 ) : Groupable {
     @SerializedName("triggerByOthers") private var legacyTriggerByOthers: Boolean? = null
 
     /** Whether we have to watch other players' positions for this waypoint at all. */
     val watchesOthers: Boolean get() = actions.any { it.enabled && it.triggeredBy != TriggeredBy.ME }
+
+    /** Half the Z side. A box without its own [radiusZ] is square, a cylinder is round. */
+    val halfZ: Double get() = if (shape == WaypointShape.BOX) radiusZ ?: radius else radius
 
     /**
      * The old waypoint-wide "by others" flag let anyone set off every trigger. Each step still says who it runs for.

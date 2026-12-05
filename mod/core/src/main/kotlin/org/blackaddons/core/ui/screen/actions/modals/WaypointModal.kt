@@ -14,6 +14,7 @@ import org.blackaddons.api.ui.widget.dropdown.Dropdown
 import org.blackaddons.api.ui.widget.dropdown.MultiSelectDropdown
 import org.blackaddons.api.ui.widget.text.TextInput
 import org.blackaddons.api.util.formatDecimals
+import org.blackaddons.api.world.Box3d
 import org.blackaddons.core.actions.*
 import org.blackaddons.core.ui.screen.actions.actionTr
 import org.blackaddons.core.ui.screen.actions.fields.GroupPicker
@@ -70,12 +71,13 @@ internal class WaypointModal(
     private val zInput = TextInput(placeholder = "Z").apply { text = waypoint.z.formatDecimals(2) }
 
     private val radiusSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radius, step = 0.01)
-    private val heightSlider = Slider(min = 0.01, max = 2.0, value = waypoint.height, step = 0.01)
+    private val radiusZSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radiusZ ?: waypoint.radius, step = 0.01)
+    private val heightSlider = Slider(min = 0.01, max = 20.0, value = waypoint.height, step = 0.01)
     private val cooldownSlider = Slider(min = 0.0, max = 60.0, value = waypoint.reuseCooldownSeconds.toDouble(), step = 0.1)
 
     private val usePlayerPosBtn = Button(actionTr("waypoint.use_current", "Use Current Position")) { setCoords(Platform.player.pos.x, Platform.player.pos.y, Platform.player.pos.z) }
 
-    // Uses the standing position as backup, so the button always does something.
+    /** Uses the standing position as backup, so the button always does something. */
     private val usePlayerLookBtn = Button(actionTr("waypoint.use_looking", "Use Looked-at Position")) {
         val target = Platform.interaction.crosshairBlock
         if (target != null) setCoords(target.x + 0.5, target.y.toDouble(), target.z + 0.5)
@@ -85,6 +87,17 @@ internal class WaypointModal(
     private val roundPosBtn = Button(actionTr("waypoint.round", "Round to .5")) {
         xInput.text.toDoubleOrNull()?.let { xInput.text = (floor(it) + 0.5).formatDecimals(2) }
         zInput.text.toDoubleOrNull()?.let { zInput.text = (floor(it) + 0.5).formatDecimals(2) }
+    }
+
+    /* Fills in the box over both picked blocks: position at its bottom center, then its sizes. */
+    private val pickCornersBtn = Button(actionTr("waypoint.pick_corners", "Pick Corners in World")) {
+        WaypointCornerPicker.start { first, second ->
+            val (min, max) = Box3d.covering(first, second)
+            setCoords((min.x + max.x) / 2, min.y, (min.z + max.z) / 2)
+            radiusSlider.value = (max.x - min.x) / 2
+            radiusZSlider.value = (max.z - min.z) / 2
+            heightSlider.value = max.y - min.y
+        }
     }
 
     private val colorPickerBtn = Button(actionTr("waypoint.pick_color", "Pick Color")) {
@@ -104,13 +117,15 @@ internal class WaypointModal(
     private val textToggle = Button("") { showText = !showText; updateLabels() }
     private val shapeToggle = Button("") {
         shape = if (shape == WaypointShape.CYLINDER) WaypointShape.BOX else WaypointShape.CYLINDER
+        // Square until Z gets a size of its own.
+        if (shape == WaypointShape.BOX && waypoint.radiusZ == null) radiusZSlider.value = radiusSlider.value
         updateLabels()
     }
 
     init {
         listOf(
-            nameInput, xInput, yInput, zInput, radiusSlider, heightSlider, cooldownSlider,
-            usePlayerPosBtn, usePlayerLookBtn, roundPosBtn, colorPickerBtn,
+            nameInput, xInput, yInput, zInput, radiusSlider, radiusZSlider, heightSlider, cooldownSlider,
+            usePlayerPosBtn, usePlayerLookBtn, roundPosBtn, pickCornersBtn, colorPickerBtn,
             beaconToggle, filledToggle, shapeOutlineToggle, textToggle, shapeToggle,
         ).forEach { widgets.add(it) }
 
@@ -150,15 +165,29 @@ internal class WaypointModal(
             cell(colW, 22f) { cx, cy -> usePlayerLookBtn.render(cx, cy, colW, 22f, mouseX, mouseY) }
             cell(colW, 22f) { cx, cy -> roundPosBtn.render(cx, cy, colW, 22f, mouseX, mouseY) }
         }
-        thirds(formW) { colW ->
-            labelledSlider(actionTr("radius", "Radius"), radiusSlider.value.formatDecimals(2), colW) { cx, cy ->
-                radiusSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+        if (shape == WaypointShape.BOX) {
+            thirds(formW) { colW ->
+                labelledSlider(actionTr("size_x", "Size X"), (radiusSlider.value * 2).formatDecimals(2), colW) { cx, cy ->
+                    radiusSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+                }
+                labelledSlider(actionTr("size_z", "Size Z"), (radiusZSlider.value * 2).formatDecimals(2), colW) { cx, cy ->
+                    radiusZSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+                }
+                height(colW, mouseX, mouseY)
             }
-            labelledSlider(actionTr("height", "Height"), heightSlider.value.formatDecimals(2), colW) { cx, cy ->
-                heightSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+            row(spacing = Theme.PADDING_SMALL, align = Align.CENTER, width = formW) {
+                val colW = (formW - Theme.PADDING_SMALL * 2f) / 3f
+                cooldown(colW, mouseX, mouseY)
+                val pickW = formW - colW - Theme.PADDING_SMALL
+                cell(pickW, 22f) { cx, cy -> pickCornersBtn.render(cx, cy, pickW, 22f, mouseX, mouseY) }
             }
-            labelledSlider(actionTr("cooldown_label", "Cooldown"), "${cooldownSlider.value.formatDecimals(1)}s", colW) { cx, cy ->
-                cooldownSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+        } else {
+            thirds(formW) { colW ->
+                labelledSlider(actionTr("radius", "Radius"), radiusSlider.value.formatDecimals(2), colW) { cx, cy ->
+                    radiusSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+                }
+                height(colW, mouseX, mouseY)
+                cooldown(colW, mouseX, mouseY)
             }
         }
 
@@ -193,6 +222,16 @@ internal class WaypointModal(
         }
     }
 
+    private fun LayoutBuilder.height(colW: Float, mouseX: Float, mouseY: Float) =
+        labelledSlider(actionTr("height", "Height"), heightSlider.value.formatDecimals(2), colW) { cx, cy ->
+            heightSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+        }
+
+    private fun LayoutBuilder.cooldown(colW: Float, mouseX: Float, mouseY: Float) =
+        labelledSlider(actionTr("cooldown_label", "Cooldown"), "${cooldownSlider.value.formatDecimals(1)}s", colW) { cx, cy ->
+            cooldownSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
+        }
+
     override fun renderOverlays(mouseX: Float, mouseY: Float) {
         group.renderOverlay(mouseX, mouseY)
         triggersDropdown.renderOverlay(mouseX, mouseY)
@@ -206,6 +245,7 @@ internal class WaypointModal(
         waypoint.y = yInput.text.toDoubleOrNull() ?: 0.0
         waypoint.z = zInput.text.toDoubleOrNull() ?: 0.0
         waypoint.radius = radiusSlider.value
+        if (shape == WaypointShape.BOX) waypoint.radiusZ = radiusZSlider.value
         waypoint.height = heightSlider.value
         waypoint.reuseCooldownSeconds = cooldownSlider.value.toFloat()
         waypoint.shape = shape

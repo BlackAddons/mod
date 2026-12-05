@@ -127,6 +127,12 @@ data class Box3d(val min: Vec3d, val max: Vec3d) {
             Vec3d(block.x + 1.0, block.y + 1.0, block.z + 1.0),
         )
 
+        /** Both blocks and everything between them, corners in any order. */
+        fun covering(a: BlockPos3, b: BlockPos3) = Box3d(
+            Vec3d(minOf(a.x, b.x).toDouble(), minOf(a.y, b.y).toDouble(), minOf(a.z, b.z).toDouble()),
+            Vec3d(maxOf(a.x, b.x) + 1.0, maxOf(a.y, b.y) + 1.0, maxOf(a.z, b.z) + 1.0),
+        )
+
         /** Corners in any order. */
         fun spanning(a: Vec3d, b: Vec3d) = Box3d(
             Vec3d(minOf(a.x, b.x), minOf(a.y, b.y), minOf(a.z, b.z)),

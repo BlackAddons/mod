@@ -66,8 +66,13 @@ internal object ActionGraphProperties {
         if (ref.index == 0) {
             text(prop("name", "Name"), wp::name, actionTr("waypoint.name_placeholder", "Waypoint Name"))
             coordinates(wp::x, wp::y, wp::z)
-            number(actionTr("radius", "Radius"), wp::radius, 0.05, 0.01, 10.0)
-            number(actionTr("height", "Height"), wp::height, 0.05, 0.01, 2.0)
+            if (wp.shape == WaypointShape.BOX) {
+                number(actionTr("size_x", "Size X"), { wp.radius * 2 }, { wp.radius = it / 2 }, 0.1, 0.02, 20.0)
+                number(actionTr("size_z", "Size Z"), { wp.halfZ * 2 }, { wp.radiusZ = it / 2 }, 0.1, 0.02, 20.0)
+            } else {
+                number(actionTr("radius", "Radius"), wp::radius, 0.05, 0.01, 10.0)
+            }
+            number(actionTr("height", "Height"), wp::height, 0.05, 0.01, 20.0)
             number(actionTr("cooldown_label", "Cooldown"), wp::reuseCooldownSeconds, 0.5, 0.0, 60.0, 1)
             choice(prop("shape", "Shape"), WaypointShape.entries, { actionTr("waypoint.shape.${it.name.lowercase()}", it.name) }, wp::shape)
             add(NodeProperty.Swatch(prop("color", "Color"), { wp.colorRgb and RGB }, { wp.colorRgb = it }))

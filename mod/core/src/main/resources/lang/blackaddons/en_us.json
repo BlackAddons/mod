@@ -3084,6 +3084,8 @@
       "quick_command_placeholder": "Quick Command (e.g. /warp forge)",
       "unbind": "Unbind"
     },
+    "size_x": "Size X",
+    "size_z": "Size Z",
     "step_type": {
       "hud_timer": "HUD Timer",
       "send_message": "Send Message",
@@ -3146,7 +3148,10 @@
       "name_placeholder": "Waypoint Name",
       "new_name": "New Waypoint",
       "outline": "Outline: %s",
+      "pick_cancel": "Esc or right-click: cancel",
       "pick_color": "Pick Color",
+      "pick_corner": "Waypoint corner %d: left-click a block",
+      "pick_corners": "Pick Corners in World",
       "round": "Round to .5",
       "shape_value": "Shape: %s",
       "shape": {

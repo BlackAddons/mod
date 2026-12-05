@@ -1220,11 +1220,12 @@ public final class org/blackaddons/api/event/input/ItemUseMovementChangeEvent : 
 	public static final field INSTANCE Lorg/blackaddons/api/event/input/ItemUseMovementChangeEvent;
 }
 
-public final class org/blackaddons/api/event/input/KeyInputEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/input/WithModifiers {
+public final class org/blackaddons/api/event/input/KeyInputEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/Cancellable, org/blackaddons/api/event/input/WithModifiers {
 	public fun <init> (IIIZ)V
 	public synthetic fun <init> (IIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()I
 	public fun getAlt ()Z
+	public fun getCancelled ()Z
 	public fun getCtrl ()Z
 	public final fun getKey ()I
 	public fun getModifiers ()I
@@ -1233,6 +1234,7 @@ public final class org/blackaddons/api/event/input/KeyInputEvent : org/blackaddo
 	public final fun isPress ()Z
 	public final fun isRelease ()Z
 	public final fun isRepeat ()Z
+	public fun setCancelled (Z)V
 }
 
 public final class org/blackaddons/api/event/input/MouseClickEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/Cancellable, org/blackaddons/api/event/input/WithModifiers {
@@ -6267,6 +6269,7 @@ public final class org/blackaddons/api/ui/screen/UiManager {
 	public static final field INSTANCE Lorg/blackaddons/api/ui/screen/UiManager;
 	public final fun charTyped (Lorg/blackaddons/api/ui/widget/CharInput;)Z
 	public final fun close ()V
+	public final fun closeSuspended ()V
 	public final fun confirm (Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
 	public static synthetic fun confirm$default (Lorg/blackaddons/api/ui/screen/UiManager;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	public final fun confirmPopover (FFFFLjava/lang/String;ZLkotlin/jvm/functions/Function0;)V
@@ -6294,6 +6297,8 @@ public final class org/blackaddons/api/ui/screen/UiManager {
 	public final fun render (FFF)V
 	public final fun renderOverlay (FF)V
 	public final fun replaceTop (Lorg/blackaddons/api/ui/screen/Panel;)V
+	public final fun resume ()V
+	public final fun suspend ()V
 }
 
 public final class org/blackaddons/api/ui/screen/color/ColorPickerScreen : org/blackaddons/api/ui/screen/ModalPanel {
@@ -8044,6 +8049,7 @@ public final class org/blackaddons/api/world/Box3d {
 }
 
 public final class org/blackaddons/api/world/Box3d$Companion {
+	public final fun covering (Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/Box3d;
 	public final fun of (Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/Box3d;
 	public final fun spanning (Lorg/blackaddons/api/world/Vec3d;Lorg/blackaddons/api/world/Vec3d;)Lorg/blackaddons/api/world/Box3d;
 }

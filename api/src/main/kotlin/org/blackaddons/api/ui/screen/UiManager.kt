@@ -15,6 +15,9 @@ object UiManager {
 
     private val stack = ArrayDeque<Panel>()
 
+    /** Panels hidden by [suspend], still open. */
+    private val suspended = ArrayDeque<Panel>()
+
     /**
      * Latched from press to release: the Interface Scale slider lives in a panel it rescales, so a live value
      * would move the track under the cursor.
@@ -277,6 +280,31 @@ object UiManager {
     fun close() = onClient {
         clearStack()
         Platform.screenHost.hide()
+    }
+
+    /** Hides the stack without closing it, e.g. to pick something in the world, until [resume]. Thread-safe. */
+    fun suspend() = onClient {
+        if (stack.isEmpty()) return@onClient
+        closeSuspended()
+        suspended.addAll(stack)
+        stack.clear()
+        clearStack()
+        Platform.screenHost.hide()
+    }
+
+    /** Shows what [suspend] hid, as it was, in place of anything opened since. Thread-safe. */
+    fun resume() = onClient {
+        if (suspended.isEmpty()) return@onClient
+        clearStack()
+        stack.addAll(suspended)
+        suspended.clear()
+        stack.forEach(Panel::onShow)
+        Platform.screenHost.show()
+    }
+
+    /** Closes what [suspend] hid for good. Thread-safe. */
+    fun closeSuspended() = onClient {
+        while (suspended.isNotEmpty()) suspended.removeLast().onClose()
     }
 
     /** Called by the host whenever the game removes it (Esc, or another screen replacing it). Doesn't re-hide. */

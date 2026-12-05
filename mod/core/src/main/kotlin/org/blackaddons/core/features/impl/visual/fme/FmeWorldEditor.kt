@@ -7,12 +7,9 @@ import org.blackaddons.api.player.RaycastHit
 import org.blackaddons.api.skyblock.DungeonGeometry
 import org.blackaddons.api.skyblock.LocationUtils
 import org.blackaddons.api.ui.layout.LayoutNode
-import org.blackaddons.api.ui.layout.column
-import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.ui.theme.TextStyle
 import org.blackaddons.api.ui.theme.Theme
-import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.ui.toast.ToastKind
 import org.blackaddons.api.ui.toast.Toasts
 import org.blackaddons.api.util.I18n
@@ -21,6 +18,7 @@ import org.blackaddons.api.world.BlockPos3
 import org.blackaddons.api.world.Vec3d
 import org.blackaddons.core.dungeon.map.MapState
 import org.blackaddons.core.dungeon.map.RoomTransform
+import org.blackaddons.core.ui.modeIndicator
 import java.awt.Color
 
 internal class FmeWorldEditor(
@@ -155,9 +153,7 @@ internal class FmeWorldEditor(
 
     fun indicator(): LayoutNode {
         val selected = selectedBlockId()
-        val entry = blockEntry(selected)
         val name = selected.substringAfter(':').split('_').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
-        val scope = scopeLabel(activeScope())
         val mode = if (anyBlock()) tr("any_block", "Any block") else null
         val shape = when (selectedShape()) {
             FmeShape.AUTO -> null
@@ -166,35 +162,12 @@ internal class FmeWorldEditor(
         }
         val state = (selectedProperties().entries.map { "${it.key}=${it.value}" } + listOfNotNull(shape))
             .joinToString(", ").takeIf(String::isNotEmpty)
-        val lines = selectionLines()
-        val nameW = Render.textWidth(name, Theme.FONT_SMALL, Fonts.medium)
-        val scopeW = Render.textWidth(scope, Theme.FONT_SMALL, Fonts.regular)
-        val modeW = mode?.let { Render.textWidth(it, Theme.FONT_SMALL, Fonts.medium) } ?: 0f
-        val stateW = state?.let { Render.textWidth(it, Theme.FONT_SMALL, Fonts.regular) } ?: 0f
-        val linesW = lines.maxOfOrNull { Render.textWidth(it, Theme.FONT_SMALL, Fonts.regular) } ?: 0f
-        val w = maxOf(nameW, scopeW, modeW, stateW, linesW) + if (entry == null) 16f else 38f
-        val h = 34f + (if (mode == null) 0f else 13f) + (if (state == null) 0f else 13f) + lines.size * 13f
-        return column {
-            cell(w, h) { x, y ->
-                Render.rect(x, y, w, h, Theme.BACKGROUND.withAlpha(205), Theme.RADIUS_SMALL)
-                if (entry != null) Render.item(entry.itemId, x + 6f, y + 7f, 20f, 20f, Theme.RADIUS_SMALL)
-                val textX = x + if (entry == null) 8f else 32f
-                Render.text(name, textX, y + 6f, TextStyle.SMALL_PRIMARY_MEDIUM)
-                Render.text(scope, textX, y + 19f, TextStyle.SMALL_MUTED)
-                var lineY = y + 32f
-                if (mode != null) {
-                    Render.text(mode, textX, lineY, Theme.FONT_SMALL, Theme.ACCENT, Fonts.medium)
-                    lineY += 13f
-                }
-                if (state != null) {
-                    Render.text(state, textX, lineY, TextStyle.SMALL_MUTED)
-                    lineY += 13f
-                }
-                lines.forEach { line ->
-                    Render.text(line, textX, lineY, TextStyle.SMALL_MUTED)
-                    lineY += 13f
-                }
-            }
+        return modeIndicator(blockEntry(selected)?.itemId) {
+            text(name, TextStyle.SMALL_PRIMARY_MEDIUM)
+            text(scopeLabel(activeScope()), TextStyle.SMALL_MUTED)
+            mode?.let { text(it, Theme.FONT_SMALL, Theme.ACCENT, Fonts.medium) }
+            state?.let { text(it, TextStyle.SMALL_MUTED) }
+            selectionLines().forEach { text(it, TextStyle.SMALL_MUTED) }
         }
     }
 

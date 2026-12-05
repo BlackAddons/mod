@@ -11,7 +11,7 @@ import org.blackaddons.api.util.formatGrouped
 import org.blackaddons.api.world.BlockPos3
 import org.blackaddons.api.world.BlockTerrain
 import org.blackaddons.api.world.TerrainSnapshot
-import java.awt.Color
+import org.blackaddons.core.render.drawBlockSelection
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
@@ -417,32 +417,5 @@ internal fun Fme.handleSelectionClick(button: Int, shift: Boolean): Boolean {
 
 /** The selection box with its corners and size, in Edit Mode only. */
 internal fun Fme.renderSelection() {
-    if (!editMode.value) return
-    val renderer = Platform.worldRenderer
-    selection.region?.let { region ->
-        renderer.boxEdges(
-            region.minX - SELECTION_PAD, region.minY - SELECTION_PAD, region.minZ - SELECTION_PAD,
-            region.maxX + 1 + SELECTION_PAD, region.maxY + 1 + SELECTION_PAD, region.maxZ + 1 + SELECTION_PAD,
-            SELECTION_COLOR, thickness = 2f, throughBlocks = true,
-        )
-        renderer.text(
-            "${region.sizeX} x ${region.sizeY} x ${region.sizeZ}",
-            (region.minX + region.maxX + 1) / 2.0, region.maxY + 1.6, (region.minZ + region.maxZ + 1) / 2.0,
-            SELECTION_COLOR,
-        )
-    }
-    selection.pos1?.let { renderCorner(it, CORNER_1_COLOR) }
-    selection.pos2?.let { renderCorner(it, CORNER_2_COLOR) }
+    if (editMode.value) drawBlockSelection(selection.pos1, selection.pos2)
 }
-
-private fun renderCorner(pos: BlockPos3, color: Color) = Platform.worldRenderer.boxEdges(
-    pos.x - CORNER_PAD, pos.y - CORNER_PAD, pos.z - CORNER_PAD,
-    pos.x + 1 + CORNER_PAD, pos.y + 1 + CORNER_PAD, pos.z + 1 + CORNER_PAD,
-    color, thickness = 2.5f, throughBlocks = true,
-)
-
-private const val SELECTION_PAD = 0.01
-private const val CORNER_PAD = 0.02
-private val SELECTION_COLOR = Color(235, 235, 245, 220)
-private val CORNER_1_COLOR = Color(90, 220, 130, 235)
-private val CORNER_2_COLOR = Color(85, 165, 255, 235)

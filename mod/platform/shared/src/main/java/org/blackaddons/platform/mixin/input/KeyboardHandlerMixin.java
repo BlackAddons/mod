@@ -23,8 +23,13 @@ public abstract class KeyboardHandlerMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void blackaddons$onKey(long handle, int action, KeyEvent event, CallbackInfo ci) {
         MinecraftKeyNames names = MinecraftKeyNames.INSTANCE;
-        EventBus.INSTANCE.post(new KeyInputEvent(
-            event.key(), names.action(action), names.modifiers(event.modifiers()), SyntheticKeys.getPressing()));
+        KeyInputEvent input = new KeyInputEvent(
+            event.key(), names.action(action), names.modifiers(event.modifiers()), SyntheticKeys.getPressing());
+        EventBus.INSTANCE.post(input);
+        if (input.getCancelled()) {
+            ci.cancel();
+            return;
+        }
         if (ScreenOverlay.INSTANCE.key(event.key(), names.action(action), names.modifiers(event.modifiers()))) ci.cancel();
     }
 

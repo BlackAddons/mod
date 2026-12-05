@@ -3084,6 +3084,8 @@
       "quick_command_placeholder": "Быстрая команда (например, /warp forge)",
       "unbind": "Снять бинд"
     },
+    "size_x": "Размер X",
+    "size_z": "Размер Z",
     "step_type": {
       "hud_timer": "Таймер HUD",
       "send_message": "Отправить сообщение",
@@ -3146,7 +3148,10 @@
       "name_placeholder": "Название вейпоинта",
       "new_name": "Новый вейпоинт",
       "outline": "Контур: %s",
+      "pick_cancel": "Esc или ПКМ: отмена",
       "pick_color": "Выбрать цвет",
+      "pick_corner": "Угол %d вейпоинта: ЛКМ по блоку",
+      "pick_corners": "Выбрать углы в мире",
       "round": "Округлить до 0,5",
       "shape_value": "Форма: %s",
       "shape": {

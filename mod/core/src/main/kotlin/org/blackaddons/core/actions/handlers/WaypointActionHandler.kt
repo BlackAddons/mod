@@ -109,7 +109,7 @@ internal object WaypointActionHandler {
         val dx = x - wp.x
         val dz = z - wp.z
         return if (wp.shape == WaypointShape.BOX) {
-            abs(dx) <= wp.radius && abs(dz) <= wp.radius
+            abs(dx) <= wp.radius && abs(dz) <= wp.halfZ
         } else {
             dx * dx + dz * dz <= wp.radius * wp.radius
         }
@@ -170,10 +170,10 @@ internal object WaypointActionHandler {
 
             val x1 = wp.x - wp.radius
             val y1 = wp.y
-            val z1 = wp.z - wp.radius
+            val z1 = wp.z - wp.halfZ
             val x2 = wp.x + wp.radius
             val y2 = wp.y + wp.height
-            val z2 = wp.z + wp.radius
+            val z2 = wp.z + wp.halfZ
             val shapeVisible = renderer.isVisible(x1, y1, z1, x2, y2, z2)
 
             if (wp.showFullShape && shapeVisible) {

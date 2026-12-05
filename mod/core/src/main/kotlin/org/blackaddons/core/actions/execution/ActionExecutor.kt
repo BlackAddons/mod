@@ -16,6 +16,7 @@ import org.blackaddons.core.actions.*
 import org.blackaddons.core.actions.handlers.*
 import org.blackaddons.core.actions.steps.*
 import org.blackaddons.core.log.Log
+import org.blackaddons.core.ui.screen.actions.modals.WaypointCornerPicker
 import java.util.ArrayDeque
 
 internal data class QueuedAction(
@@ -67,6 +68,7 @@ object ActionExecutor {
         ActionStorage.load()
         ChatActionHandler.init()
         WaypointActionHandler.init()
+        WaypointCornerPicker.init()
         ShortcutActionHandler.init()
         LocationActionHandler.init()
         TempWaypoints.init()
