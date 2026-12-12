@@ -7556,6 +7556,7 @@ public final class org/blackaddons/api/util/StepSnapKt {
 }
 
 public final class org/blackaddons/api/util/StringExtKt {
+	public static final fun activeCodes (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun cleanCommand (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun cleanName (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun colorize (Ljava/lang/String;C)Ljava/lang/String;

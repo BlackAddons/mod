@@ -18,6 +18,7 @@ import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.util.I18n
+import org.blackaddons.api.util.activeCodes
 import org.blackaddons.api.util.stripFormatting
 import java.awt.Color
 import kotlin.time.Duration
@@ -395,7 +396,7 @@ object Toasts {
                 line = candidate
             } else {
                 lines += line
-                line = activeCodes(line) + word
+                line = line.activeCodes() + word
             }
         }
         if (line.isNotEmpty()) lines += line
@@ -414,28 +415,5 @@ object Toasts {
             if (s.endsWith('§')) s = s.dropLast(1)
         }
         return "${s.trimEnd()}..."
-    }
-
-    private fun activeCodes(line: String): String {
-        var color = ""
-        val formats = StringBuilder()
-        var i = 0
-        while (i < line.length - 1) {
-            if (line[i] == '§') {
-                when (val code = line[i + 1].lowercaseChar()) {
-                    in '0'..'9', in 'a'..'f' -> {
-                        color = "§$code"; formats.clear()
-                    }
-                    in 'k'..'o' -> formats.append('§').append(code)
-                    'r' -> {
-                        color = ""; formats.clear()
-                    }
-                }
-                i += 2
-            } else {
-                i++
-            }
-        }
-        return color + formats
     }
 }

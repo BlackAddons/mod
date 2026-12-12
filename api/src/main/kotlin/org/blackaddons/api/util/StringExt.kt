@@ -111,6 +111,30 @@ fun CharSequence.splitWhitespace(): List<String> =
 
 fun String.colorize(altColorChar: Char = '&'): String = replace(altColorChar, '§')
 
+/** The `§` color and format codes still in effect at the end of this string, to carry them into text split off it. */
+fun String.activeCodes(): String {
+    var color = ""
+    val formats = StringBuilder()
+    var i = 0
+    while (i < length - 1) {
+        if (this[i] == '§') {
+            when (val code = this[i + 1].lowercaseChar()) {
+                in '0'..'9', in 'a'..'f' -> {
+                    color = "§$code"; formats.clear()
+                }
+                in 'k'..'o' -> formats.append('§').append(code)
+                'r' -> {
+                    color = ""; formats.clear()
+                }
+            }
+            i += 2
+        } else {
+            i++
+        }
+    }
+    return color + formats
+}
+
 private val ROMAN_NUMERALS = arrayOf(
     1000 to "M", 900 to "CM", 500 to "D", 400 to "CD",
     100 to "C", 90 to "XC", 50 to "L", 40 to "XL",

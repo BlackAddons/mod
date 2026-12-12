@@ -12,6 +12,7 @@ import org.blackaddons.api.Platform
 import org.blackaddons.api.cosmetics.Cosmetic
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.util.I18n
+import org.blackaddons.api.util.activeCodes
 import org.blackaddons.api.util.stripFormatting
 import org.blackaddons.core.backend.gateway.Presence
 import org.blackaddons.core.features.impl.settings.Connection
@@ -153,18 +154,20 @@ object NameReplacer {
     private fun replaceInText(text: String, index: Map<String, Mark>, dotted: Set<String>, hover: Boolean): MutableComponent {
         val lower = text.lowercase()
         val out: MutableComponent = Component.empty()
+        // Hypixel sends chat as one literal of `§` codes, which don't reach the pieces split off it.
+        fun piece(from: Int, to: Int) = Component.literal(text.substring(0, from).activeCodes() + text.substring(from, to))
         var pos = 0
         while (pos < text.length) {
             val (hitIdx, hitName) = nextHit(lower, pos, index.keys) ?: run {
-                out.append(Component.literal(text.substring(pos)))
+                out.append(piece(pos, text.length))
                 return out
             }
-            if (hitIdx > pos) out.append(Component.literal(text.substring(pos, hitIdx)))
+            if (hitIdx > pos) out.append(piece(pos, hitIdx))
             val end = hitIdx + hitName.length
             val matched = text.substring(hitIdx, end)
             val mark = index.getValue(hitName)
             val replacement = mark.cosmetic?.let { PlayerCustomization.componentFor(it, matched) }?.let { marked(it, matched) }
-            out.append(replacement?.let { if (hover) explained(it, matched) else it } ?: Component.literal(matched))
+            out.append(replacement?.let { if (hover) explained(it, matched) else it } ?: piece(hitIdx, end))
             // After the name, the left side already holds the rank and our prefix.
             if (mark.online && hitName !in dotted) out.append(if (hover) explainedMark() else ONLINE_MARK)
             pos = end
