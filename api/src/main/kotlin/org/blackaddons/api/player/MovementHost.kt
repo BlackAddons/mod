@@ -106,4 +106,11 @@ interface MovementHost {
 
     /** Holds [key] down on top of whatever moves the player. Shared: the key stays down while any owner holds it. */
     fun hold(key: MoveKey, owner: Any): Lease
+
+    /**
+     * Skips the player's whole client tick while any owner holds a freeze: no input, physics or movement packets, so
+     * the server sees the player stand still. The velocity stays as it was, except what the server sets. Shared, and
+     * ends with the world. Null if the host can't freeze.
+     */
+    fun freeze(owner: Any): Lease? = null
 }

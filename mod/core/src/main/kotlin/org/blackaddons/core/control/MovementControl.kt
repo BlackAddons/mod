@@ -6,7 +6,7 @@ import org.blackaddons.core.log.Log
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The policy behind [MovementHost.drive] and [MovementHost.hold]. Drives aren't exclusive leases: they all stay live,
+ * The policy behind [MovementHost.drive], [MovementHost.hold] and [MovementHost.freeze]. Drives aren't exclusive leases: they all stay live,
  * and the strongest one that steers this tick wins, so a preempted drive doesn't have to ask again. Requests come from
  * any thread, while [apply] and [tick] run on the client thread.
  */
@@ -18,6 +18,9 @@ class MovementControl {
      */
     private val drives = CopyOnWriteArrayList<Drive>()
     private val holds = Holds<MoveKey>()
+    private val freezes = Holds<Unit>()
+
+    val isFrozen: Boolean get() = freezes.isHeld(Unit)
 
     fun drive(owner: Any, priority: DrivePriority, steer: () -> Set<MoveKey>?): Lease {
         val drive = Drive(owner, priority, steer)
@@ -31,6 +34,8 @@ class MovementControl {
 
     fun hold(key: MoveKey, owner: Any): Lease = holds.hold(key, owner)
 
+    fun freeze(owner: Any): Lease = freezes.hold(Unit, owner)
+
     fun apply(input: MovementInputEvent) {
         drives.firstNotNullOfOrNull { it.steerOrNull() }?.let(input::press)
         for (key in MoveKey.entries) if (holds.isHeld(key)) input.press(key)
@@ -39,10 +44,14 @@ class MovementControl {
     fun tick() {
         drives.filter { isSwitchedOff(it.owner) }.forEach { it.end(LeaseState.REVOKED) }
         holds.tick()
+        freezes.tick()
     }
 
     // A drive decides each tick whether it steers, so only holds (like the sneak for one click) end with the world.
-    fun onWorldChange() = holds.clear()
+    fun onWorldChange() {
+        holds.clear()
+        freezes.clear()
+    }
 
     private inner class Drive(
         val owner: Any,

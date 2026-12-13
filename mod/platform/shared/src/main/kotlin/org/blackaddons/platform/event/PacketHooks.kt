@@ -6,11 +6,14 @@ import net.minecraft.core.Holder
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket
+import net.minecraft.network.protocol.game.ClientboundExplodePacket
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
 import net.minecraft.network.protocol.game.ClientboundSoundPacket
 import net.minecraft.sounds.SoundEvent
 import org.blackaddons.api.event.EventBus
 import org.blackaddons.api.event.chat.TitleEvent
+import org.blackaddons.api.event.network.PlayerPacketEvent
 import org.blackaddons.api.event.world.ContainerUpdateEvent
 import org.blackaddons.api.event.world.SoundPlayEvent
 import org.blackaddons.platform.impl.world.MinecraftItems
@@ -42,6 +45,16 @@ object PacketHooks {
     private fun sound(sound: Holder<SoundEvent>, x: Double, y: Double, z: Double, volume: Float, pitch: Float): Boolean {
         val id = sound.value().location().toString()
         return EventBus.post(SoundPlayEvent(id, x, y, z, volume, pitch)).cancelled
+    }
+
+    @JvmStatic
+    fun motion(packet: ClientboundSetEntityMotionPacket) {
+        if (packet.id() == Minecraft.getInstance().player?.id) EventBus.post(PlayerPacketEvent.Knockback)
+    }
+
+    @JvmStatic
+    fun explosion(packet: ClientboundExplodePacket) {
+        if (packet.playerKnockback().filter { it.lengthSqr() > 0.0 }.isPresent) EventBus.post(PlayerPacketEvent.Knockback)
     }
 
     @JvmStatic

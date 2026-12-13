@@ -33,6 +33,11 @@ public abstract class LocalPlayerMixin {
     @Unique
     private boolean blackaddons$sendPositionSilent;
 
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void blackaddons$freeze(CallbackInfo ci) {
+        if (MinecraftMovement.skipTick((LocalPlayer) (Object) this)) ci.cancel();
+    }
+
     @Inject(method = "startUsingItem", at = @At("TAIL"))
     private void blackaddons$afterStartUsingItem(InteractionHand hand, CallbackInfo ci) {
         MinecraftMovement.INSTANCE.onStartUsingItem();

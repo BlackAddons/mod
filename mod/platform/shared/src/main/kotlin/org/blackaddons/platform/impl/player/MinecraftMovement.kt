@@ -1,6 +1,7 @@
 package org.blackaddons.platform.impl.player
 
 import net.minecraft.client.Minecraft
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket
@@ -8,9 +9,11 @@ import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.entity.player.Input
 import net.minecraft.world.item.component.UseEffects
+import net.minecraft.world.phys.Vec3
 import org.blackaddons.api.event.*
 import org.blackaddons.api.event.input.ItemUseMovementChangeEvent
 import org.blackaddons.api.event.input.MovementInputEvent
+import org.blackaddons.api.event.network.PlayerPacketEvent
 import org.blackaddons.api.player.DrivePriority
 import org.blackaddons.api.player.Lease
 import org.blackaddons.api.player.MoveKey
@@ -45,6 +48,8 @@ object MinecraftMovement : MovementHost, Installable {
 
     private var earlyInput: Input? = null
 
+    private var frozenVelocity: Vec3? = null
+
     private val control = MovementControl()
 
     override val silentYaw: Float? get() = silentRotation?.yaw
@@ -67,12 +72,31 @@ object MinecraftMovement : MovementHost, Installable {
         }.register()
         EventListener(ClientTickEvent.Pre::class.java, EventPriority.HIGHEST) { control.tick() }.register()
         EventListener(WorldChangeEvent::class.java, EventPriority.NORMAL) { control.onWorldChange() }.register()
+        EventListener(PlayerPacketEvent.Knockback::class.java, EventPriority.HIGHEST) {
+            if (frozenVelocity != null) frozenVelocity = player?.deltaMovement
+        }.register()
     }
 
     override fun drive(owner: Any, priority: DrivePriority, steer: () -> Set<MoveKey>?): Lease =
         control.drive(owner, priority, steer)
 
     override fun hold(key: MoveKey, owner: Any): Lease = control.hold(key, owner)
+
+    override fun freeze(owner: Any): Lease = control.freeze(owner)
+
+    /**
+     * Called from `LocalPlayerMixin` at the head of the tick; true skips it. Holds the velocity the freeze started
+     * with, so nothing on the client (a mob's push) moves a frozen player; server knockback replaces it.
+     */
+    @JvmStatic
+    fun skipTick(player: LocalPlayer): Boolean {
+        if (!control.isFrozen) {
+            frozenVelocity = null
+            return false
+        }
+        player.deltaMovement = frozenVelocity ?: player.deltaMovement.also { frozenVelocity = it }
+        return true
+    }
 
     /** Called from `KeyboardInputMixin`, after the event's listeners have seen the player's own keys. */
     fun applyDrives(input: MovementInputEvent) = control.apply(input)

@@ -15,12 +15,16 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.common.ClientboundPingPacket
 import net.minecraft.network.protocol.game.ClientboundBossEventPacket
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket
 import net.minecraft.world.BossEvent
+import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import org.blackaddons.api.event.*
 import org.blackaddons.api.event.chat.ChatSendEvent
 import org.blackaddons.api.event.input.MouseClickEvent
+import org.blackaddons.api.event.network.PlayerPacketEvent
 import org.blackaddons.api.event.network.ServerJoinEvent
 import org.blackaddons.api.event.network.ServerLeaveEvent
 import org.blackaddons.api.event.render.RenderHudEvent
@@ -41,6 +45,7 @@ import org.blackaddons.platform.impl.player.MinecraftInteraction
 import org.blackaddons.platform.impl.world.EntitySnapshots
 import org.blackaddons.platform.impl.world.EntityView
 import org.blackaddons.platform.impl.world.MinecraftWorldRenderer
+import org.blackaddons.platform.mixin.network.ServerboundUseItemPacketAccessor
 import java.util.UUID
 
 /**
@@ -60,6 +65,15 @@ object EventEmitters {
                 event.cancelled = true
             }
             if (!event.cancelled && MinecraftChat.hold(event.packet)) event.cancelled = true
+        }.register()
+        EventListener(PacketEvent.C2S.Post::class.java, EventPriority.NORMAL) {
+            if (!Minecraft.getInstance().isSameThread) return@EventListener
+            when (val packet = event.packet) {
+                is ServerboundUseItemPacket -> EventBus.post(PlayerPacketEvent.UseItemSent(
+                    (packet as Any as ServerboundUseItemPacketAccessor).`blackaddons$getHand`() == InteractionHand.MAIN_HAND,
+                ))
+                is ServerboundAcceptTeleportationPacket -> EventBus.post(PlayerPacketEvent.TeleportAccepted)
+            }
         }.register()
 
         ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register { _, _ -> EventBus.post(WorldChangeEvent) }

@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Titles, sounds and container updates as events. The title and sound hooks sit right after the thread guard, so they
- * run once, on the client thread, and can drop the packet. The container hooks run at the end, after the items are in
- * place.
+ * Titles, sounds, knockback and container updates as events. The title and sound hooks sit right after the thread
+ * guard, so they run once, on the client thread, and can drop the packet. The knockback and container hooks run at the
+ * end, after the velocity or the items are in place.
  */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerPacketMixin {
@@ -36,6 +36,16 @@ public abstract class ClientPacketListenerPacketMixin {
     @Inject(method = "handleSoundEntityEvent", at = @At(value = "INVOKE", target = GUARD, shift = At.Shift.AFTER), cancellable = true)
     private void blackaddons$entitySound(ClientboundSoundEntityPacket packet, CallbackInfo ci) {
         if (PacketHooks.entitySound(packet)) ci.cancel();
+    }
+
+    @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
+    private void blackaddons$motion(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
+        PacketHooks.motion(packet);
+    }
+
+    @Inject(method = "handleExplosion", at = @At("TAIL"))
+    private void blackaddons$explosion(ClientboundExplodePacket packet, CallbackInfo ci) {
+        PacketHooks.explosion(packet);
     }
 
     @Inject(method = "handleContainerSetSlot", at = @At("TAIL"))

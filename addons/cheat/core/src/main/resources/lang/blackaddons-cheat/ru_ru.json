@@ -727,6 +727,20 @@
         }
       }
     },
+    "bonzofreeze": {
+      "name": "Bonzo Freeze",
+      "desc": "Stops you in place after you use Bonzo's Staff until its launch lands, so every launch starts from the spot you clicked.",
+      "setting": {
+        "delay": {
+          "name": "Delay",
+          "desc": "Ticks you keep moving after the click before the freeze starts."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "desc": "Lets go if no launch arrives in this time. Raise it on high ping."
+        }
+      }
+    },
     "simonsayscheats": {
       "setting": {
         "auto_solve": {
