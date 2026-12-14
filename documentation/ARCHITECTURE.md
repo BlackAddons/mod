@@ -295,7 +295,7 @@ Every task exists once per platform; substitute `26.4` or `26.2` for `26.3` thro
 | `gradle build-26.3-legit`  | Legit-edition jar               |
 | `gradle build-26.3-cheat`  | Cheat-edition jar               |
 | `gradle build-26.3-extras` | Standalone Extras-addon jar     |
-| `gradle build-all`         | All six jars, both platforms    |
+| `gradle build-all`         | All nine jars, all platforms   |
 | `gradle run-26.3-legit`    | Dev client, legit               |
 | `gradle run-26.3-cheat`    | Dev client, cheat addon loaded  |
 | `gradle run-26.3-extras`   | Dev client, Extras addon loaded |
@@ -310,10 +310,11 @@ Jars land in `mod/platform/<version>/build/libs/` (legit + cheat) and
   toolchain detection picks it up.
 - **One version number.** `mod_version` lives in the root `gradle.properties`, and every
   module reads it from there. Version-specific numbers (the Minecraft version, the loader,
-  Fabric API, BlackSkija, BlackVertex) are prefixed by platform - `mc263_*`, `mc262_*` -
-  because Gradle reads `gradle.properties` only from the root project, so each platform's
-  numbers have to sit next to the others' without shadowing them. They are genuinely not the
-  same: the two platforms pin different Fabric API and different native-library builds.
+  Fabric API, BlackSkija, BlackVertex) are prefixed by platform - `mc264_*`, `mc263_*`,
+  `mc262_*` - because Gradle reads `gradle.properties` only from the root project, so each
+  platform's numbers have to sit next to the others' without shadowing them. They are
+  genuinely not the same: the platforms pin different Fabric API and different
+  native-library builds.
 - **No committed Gradle wrapper**, by choice. Locally you build through
   IntelliJ's Gradle; GitLab CI runs in a Gradle image (`GRADLE_IMAGE` in `.gitlab-ci.yml`).
 

@@ -72,7 +72,7 @@ public abstract class ModelBlockRendererMixin {
         return this.blackaddons$fmeTextureState == null ? quad : FmeTextureRemapper.retexture(quad, this.blackaddons$fmeTextureState);
     }
 
-    /** Just before the quad goes out: 26.4 sets vanilla's tint with setColor, which would wipe an earlier one. */
+    /* Just before the quad goes out: 26.4 sets vanilla's tint with setColor, which would wipe an earlier one. */
     @Inject(
         method = "putQuadWithTint",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V")

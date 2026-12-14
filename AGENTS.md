@@ -80,7 +80,7 @@ Toggle the feature in the ClickGUI and confirm the behavior in game. Touched sha
 | Change                                                   | Location                                                                                                                     |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Feature, no Minecraft types                              | `mod/core/.../features/impl/<category>/`                                                                                     |
-| Feature needing `net.minecraft.*`, same on both versions | `mod/platform/shared/.../features/impl/<category>/`                                                                          |
+| Feature needing `net.minecraft.*`, same on every version | `mod/platform/shared/.../features/impl/<category>/`                                                                          |
 | Feature needing version-specific MC code                 | `mod/platform/<version>/...`, once per version - `javap` both dumps first; a moved name goes in `McCompat` and stays shared  |
 | Cheat                                                    | `addons/cheat/core/.../features/impl/<category>/` - MC through `Platform` facades; `addons/cheat/<version>` holds no sources |
 | Skyblock (SkyblockAddons-style) feature                  | the `extras` modules                                                                                                         |

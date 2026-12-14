@@ -132,9 +132,9 @@ Walk two questions, in order: **is this a cheat?**, then **does it touch
 - Needs MC types -> through a `Platform` facade (add one if it is missing). The
   `addons/cheat/<version>` modules hold no sources, only the dev `fabric.mod.json`.
 
-**Aim for `shared` and check before you settle for a version folder.** Two platforms are live,
-so a file in a version folder is a file to write twice and keep in step forever. Most
-MC-touching code turns out to be version-neutral - run `javap` on both dumps and compare the
+**Aim for `shared` and check before you settle for a version folder.** Three platforms are
+live, so a file in a version folder is a file to write three times and keep in step forever.
+Most MC-touching code turns out to be version-neutral - run `javap` on every dump and compare the
 signature rather than guessing; the whole seam depends on that habit. When only the *location*
 of something moved between versions, name it in `McCompat` instead and stay shared.
 
