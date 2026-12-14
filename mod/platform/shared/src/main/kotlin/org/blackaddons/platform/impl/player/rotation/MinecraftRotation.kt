@@ -13,6 +13,7 @@ import org.blackaddons.core.control.ViewPort
 import org.blackaddons.platform.Installable
 import org.blackaddons.platform.compat.currentScreen
 import org.blackaddons.platform.impl.player.MinecraftMovement
+import org.blackaddons.platform.mixin.input.MouseHandlerAccessor
 import org.blackaddons.platform.util.onClient
 
 /**
@@ -80,8 +81,8 @@ private object MinecraftViewPort : ViewPort {
         return ViewAngles.between(Vec3d(eye.x, eye.y, eye.z), point)
     }
 
-    override val cursorX: Double get() = mc.mouseHandler.xpos()
-    override val cursorY: Double get() = mc.mouseHandler.ypos()
+    override val cursorX: Double get() = (mc.mouseHandler as MouseHandlerAccessor).`blackaddons$getXpos`()
+    override val cursorY: Double get() = (mc.mouseHandler as MouseHandlerAccessor).`blackaddons$getYpos`()
 
     override val turnStep: Float get() = MouseGrid.step
 

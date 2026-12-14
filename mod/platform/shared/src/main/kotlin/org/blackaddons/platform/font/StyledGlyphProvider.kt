@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.network.chat.Style
 import org.blackaddons.core.font.GlobalFontRequest
 import org.blackaddons.platform.compat.GpuTextureView
-import org.blackaddons.platform.compat.RenderPipeline
+import org.blackaddons.platform.compat.GuiPipeline
 import org.joml.Matrix4fc
 import java.util.IdentityHashMap
 
@@ -246,7 +246,7 @@ internal class ContextualGlyph(
         return screen().textureView()
     }
 
-    override fun guiPipeline(): RenderPipeline {
+    override fun guiPipeline(): GuiPipeline {
         useWorld = false
         return screen().guiPipeline()
     }

@@ -18,6 +18,14 @@ fun alias(name: String, task: String, description: String) {
     }
 }
 
+alias("build-26.4-legit", ":mod:platform:26.4:jar", "Build the legit-edition jar for Minecraft 26.4.")
+alias("build-26.4-cheat", ":mod:platform:26.4:cheatJar", "Build the cheat-edition jar for Minecraft 26.4.")
+alias("build-26.4-extras", ":addons:extras:26.4:jar", "Build the standalone Extras-addon jar for Minecraft 26.4.")
+
+alias("run-26.4-legit", ":mod:platform:26.4:runClient", "Run the dev client on Minecraft 26.4, legit edition.")
+alias("run-26.4-cheat", ":addons:cheat:26.4:runClient", "Run the dev client on Minecraft 26.4 with the cheat addon loaded.")
+alias("run-26.4-extras", ":addons:extras:26.4:runClient", "Run the dev client with the Extras addon loaded (legit host + Extras).")
+
 alias("build-26.3-legit", ":mod:platform:26.3:jar", "Build the legit-edition jar for Minecraft 26.3.")
 alias("build-26.3-cheat", ":mod:platform:26.3:cheatJar", "Build the cheat-edition jar for Minecraft 26.3.")
 alias("build-26.3-extras", ":addons:extras:26.3:jar", "Build the standalone Extras-addon jar for Minecraft 26.3.")
@@ -178,6 +186,7 @@ tasks.register("build-all") {
         checkCommitTypes,
         checkModuleBoundaries,
         ":api:checkKotlinAbi",
+        "build-26.4-legit", "build-26.4-cheat", "build-26.4-extras",
         "build-26.3-legit", "build-26.3-cheat", "build-26.3-extras",
         "build-26.2-legit", "build-26.2-cheat", "build-26.2-extras",
     )

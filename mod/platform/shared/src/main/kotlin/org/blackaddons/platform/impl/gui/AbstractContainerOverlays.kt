@@ -19,6 +19,7 @@ import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.ui.widget.*
 import org.blackaddons.blackskija.backend.common.SkijaCompositor
 import org.blackaddons.platform.Installable
+import org.blackaddons.platform.compat.syncSlotWidgets
 import org.blackaddons.platform.event.impl.RenderScreenBodyEvent
 import org.blackaddons.platform.impl.input.MinecraftKeyNames
 import org.blackaddons.platform.mixin.gui.AbstractContainerScreenAccessor
@@ -130,11 +131,12 @@ abstract class AbstractContainerOverlays : ContainerOverlayRegistry, Installable
         return overlays.any { it.appliesTo(title) && it.keepsCursor(title) }
     }
 
-    /** Moves the inventory to the bottom. Moving `topPos` moves slots and their hit-testing together. */
+    /** Moves the inventory to the bottom. Moving `topPos` moves the slots; 26.4's hit-tested widgets get re-placed. */
     private fun anchorInventoryToBottom(screen: AbstractContainerScreen<*>) {
         val acc = screen as AbstractContainerScreenAccessor
         val inv = playerStorageSlots(screen)
         acc.`blackaddons$setTopPos`(screen.height - BOTTOM_MARGIN - (inv.maxOf { it.y } + 16))
+        screen.syncSlotWidgets()
     }
 
     /*

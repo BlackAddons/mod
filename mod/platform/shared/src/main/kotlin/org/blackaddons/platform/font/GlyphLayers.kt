@@ -6,7 +6,7 @@ import net.minecraft.client.gui.font.TextRenderable
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.network.chat.Style
 import org.blackaddons.platform.compat.GpuTextureView
-import org.blackaddons.platform.compat.RenderPipeline
+import org.blackaddons.platform.compat.GuiPipeline
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 
@@ -54,7 +54,7 @@ internal class LayeredGlyph(
 
     override fun renderType(mode: Font.DisplayMode): RenderType = main.renderType(mode)
     override fun textureView(): GpuTextureView = main.textureView()
-    override fun guiPipeline(): RenderPipeline = main.guiPipeline()
+    override fun guiPipeline(): GuiPipeline = main.guiPipeline()
     override fun style(): Style = main.style()
     override fun left(): Float = left
     override fun top(): Float = top

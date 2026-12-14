@@ -30,7 +30,7 @@ public abstract class GuiRendererScissorMixin {
         }
     }
 
-    @ModifyVariable(method = "enableScissor", at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = {"enableScissor", "tryEnableScissor"}, at = @At("HEAD"), argsOnly = true)
     private ScreenRectangle blackaddons$clampScissor(ScreenRectangle s) {
         if (s.left() >= 0 && s.top() >= 0) return s;
         int left = Math.max(0, s.left());

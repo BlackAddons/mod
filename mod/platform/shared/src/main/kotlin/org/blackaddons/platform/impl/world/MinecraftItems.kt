@@ -2,25 +2,22 @@ package org.blackaddons.platform.impl.world
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
-import com.mojang.brigadier.StringReader
 import com.mojang.serialization.Dynamic
 import com.mojang.serialization.DynamicOps
 import com.mojang.serialization.JsonOps
 import net.minecraft.SharedConstants
 import net.minecraft.client.Minecraft
-import net.minecraft.commands.CommandBuildContext
-import net.minecraft.commands.arguments.item.ItemArgument
 import net.minecraft.core.RegistryAccess
 import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.*
 import net.minecraft.util.datafix.DataFixers
 import net.minecraft.util.datafix.fixes.References
-import net.minecraft.world.flag.FeatureFlags
 import net.minecraft.world.item.ItemStack
 import org.blackaddons.api.world.ItemHost
 import org.blackaddons.api.world.ItemInfo
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.parseItemInput
 import org.blackaddons.platform.impl.chat.toChatMessage
 import org.blackaddons.platform.impl.gui.MinecraftOpenContainer
 import org.blackaddons.platform.impl.gui.MinecraftScreenDraw
@@ -179,7 +176,7 @@ object MinecraftItems : ItemHost {
     override fun parseItemArgument(text: String): String? {
         val ops = connectionOps() ?: return null
         return runCatching {
-            val input = ItemArgument.item(CommandBuildContext.simple(ops.registries, FeatureFlags.VANILLA_SET)).parse(StringReader(text))
+            val input = parseItemInput(text, ops.registries)
             serialize(input.createItemStack(1), ops.json)
         }.getOrNull()
     }

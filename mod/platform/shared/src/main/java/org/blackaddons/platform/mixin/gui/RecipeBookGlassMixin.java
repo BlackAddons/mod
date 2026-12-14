@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 @Mixin(RecipeBookComponent.class)
 public abstract class RecipeBookGlassMixin {
     @ModifyArgs(
-        method = "extractRenderState",
+        method = {"extractRenderState", "extractWidgetRenderState"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit"))
     private void blackaddons$panel(Args args, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
         ContainerGlass.INSTANCE.recipeBook(graphics, args);

@@ -9,6 +9,7 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import org.blackaddons.platform.compat.McCompatKt;
 import org.blackaddons.platform.features.impl.visual.fme.FmeBlockRemapper;
 import org.blackaddons.platform.features.impl.visual.fme.FmeTextureRemapper;
 import org.spongepowered.asm.mixin.Final;
@@ -71,7 +72,11 @@ public abstract class ModelBlockRendererMixin {
         return this.blackaddons$fmeTextureState == null ? quad : FmeTextureRemapper.retexture(quad, this.blackaddons$fmeTextureState);
     }
 
-    @Inject(method = "putQuadWithTint", at = @At("HEAD"))
+    /* Just before the quad goes out: 26.4 sets vanilla's tint with setColor, which would wipe an earlier one. */
+    @Inject(
+        method = "putQuadWithTint",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V")
+    )
     private void blackaddons$applyFmeTint(
         BlockQuadOutput output,
         float x,
@@ -92,8 +97,6 @@ public abstract class ModelBlockRendererMixin {
         if ((tint & 0xFFFFFF) == 0xFFFFFF) {
             return;
         }
-        for (int vertex = 0; vertex < 4; vertex++) {
-            this.quadInstance.setColor(vertex, FmeBlockRemapper.multiplyTint(this.quadInstance.getColor(vertex), tint));
-        }
+        McCompatKt.multiplyTint(this.quadInstance, tint);
     }
 }

@@ -31,13 +31,12 @@ public abstract class MouseHandlerMixin {
 
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
     private void blackaddons$onMouseButton(long handle, MouseButtonInfo rawButtonInfo, int action, CallbackInfo ci) {
-        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
         MinecraftKeyNames names = MinecraftKeyNames.INSTANCE;
         if (ScreenOverlay.INSTANCE.mouseButton(names.button(rawButtonInfo.button()), names.action(action))) {
             ci.cancel();
             return;
         }
-        MouseClickEvent event = new MouseClickEvent(mouse.xpos(), mouse.ypos(), names.button(rawButtonInfo.button()),
+        MouseClickEvent event = new MouseClickEvent(this.xpos, this.ypos, names.button(rawButtonInfo.button()),
             names.action(action), names.modifiers(rawButtonInfo.modifiers()), false);
         EventBus.INSTANCE.post(event);
         if (event.getCancelled()) ci.cancel();

@@ -1,11 +1,11 @@
 package org.blackaddons.platform.ui.skin
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import org.blackaddons.api.ui.theme.Glass
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.util.color.fade
+import org.blackaddons.platform.compat.GUI_TEXTURED
 import org.blackaddons.platform.ui.render.BakedGlass
 
 /**
@@ -47,7 +47,7 @@ object MenuGlass {
             Kind.PANEL, Kind.WINDOW -> {
                 val marks = Decor.region(texture, u.toInt(), v.toInt(), w, h, texW, texH, NO_HOLES) ?: return false
                 if (kind == Kind.PANEL) SkinGlass.draw(g, x, y, w, h, Glass.CARD, alpha = alpha)
-                if (marks !== Decor.EMPTY) g.blit(RenderPipelines.GUI_TEXTURED, marks, x, y, 0f, 0f, w, h, w, h, w, h, color)
+                if (marks !== Decor.EMPTY) g.blit(GUI_TEXTURED, marks, x, y, 0f, 0f, w, h, w, h, w, h, color)
             }
         }
         return true

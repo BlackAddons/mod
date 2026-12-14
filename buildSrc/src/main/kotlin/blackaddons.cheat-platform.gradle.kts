@@ -43,7 +43,7 @@ dependencies {
     runtimeOnly("com.github.DreamcastERA1.BlackSkija:blackskija-$mc:$blackskijaVersion")
     runtimeOnly("io.github.classgraph:classgraph:${prop("classgraph_version")}")
 
-    runtimeOnly("maven.modrinth:in-game-account-switcher:$iasVersion")
+    if (iasVersion.isNotEmpty()) runtimeOnly("maven.modrinth:in-game-account-switcher:$iasVersion")
     runtimeOnly("maven.modrinth:modmenu:$modmenuVersion")
 
     runtimeOnly("io.github.humbleui:skija-windows-x64:$skijaVersion")

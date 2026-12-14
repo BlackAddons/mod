@@ -7,7 +7,7 @@ repository. Read this before making changes. For depth, see
 
 ## What this project is
 
-BlackAddons is a Fabric client mod for **Minecraft 26.3 and 26.2**, focused on Hypixel
+BlackAddons is a Fabric client mod for **Minecraft 26.4, 26.3 and 26.2**, focused on Hypixel
 Skyblock. It is written in **Kotlin**. The UI is drawn through a custom renderer
 backed by **BlackSkija** (a Skija/immediate-mode backend). It ships two editions
 (legit and cheat) from one source tree, and supports third-party **addons**.
@@ -70,17 +70,17 @@ gradle run-26.3-legit     # launch the dev client (legit)
 gradle run-26.3-cheat     # launch the dev client with the cheat addon loaded
 ```
 
-Every task exists per platform: substitute `26.2` for `26.3`.
+Every task exists per platform: substitute `26.4` or `26.2` for `26.3`.
 
 **Always verify a change by running the affected edition**, not just by building.
-Toggle the feature in the ClickGUI and confirm the behavior in game. Touched shared platform code (`mod/platform/shared`) or a mixin -> run **every** platform (`run-26.3-*` and `run-26.2-*`): a shared mixin is resolved per version and fails only at launch.
+Toggle the feature in the ClickGUI and confirm the behavior in game. Touched shared platform code (`mod/platform/shared`) or a mixin -> run **every** platform (`run-26.4-*`, `run-26.3-*` and `run-26.2-*`): a shared mixin is resolved per version and fails only at launch.
 
 ## Where does my change go?
 
 | Change                                                   | Location                                                                                                                     |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Feature, no Minecraft types                              | `mod/core/.../features/impl/<category>/`                                                                                     |
-| Feature needing `net.minecraft.*`, same on both versions | `mod/platform/shared/.../features/impl/<category>/`                                                                          |
+| Feature needing `net.minecraft.*`, same on every version | `mod/platform/shared/.../features/impl/<category>/`                                                                          |
 | Feature needing version-specific MC code                 | `mod/platform/<version>/...`, once per version - `javap` both dumps first; a moved name goes in `McCompat` and stays shared  |
 | Cheat                                                    | `addons/cheat/core/.../features/impl/<category>/` - MC through `Platform` facades; `addons/cheat/<version>` holds no sources |
 | Skyblock (SkyblockAddons-style) feature                  | the `extras` modules                                                                                                         |

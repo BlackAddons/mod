@@ -3,7 +3,6 @@ package org.blackaddons.platform.ui.skin
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
 import org.blackaddons.api.ui.anim.AnimationMap
@@ -11,6 +10,7 @@ import org.blackaddons.api.ui.theme.Glass
 import org.blackaddons.api.ui.theme.GlassCheck
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.util.color.fade
+import org.blackaddons.platform.compat.GUI_TEXTURED
 import org.blackaddons.platform.compat.currentScreen
 import org.blackaddons.platform.impl.gui.MinecraftWindow
 import org.blackaddons.platform.ui.render.BakedGlass
@@ -68,6 +68,9 @@ object GuiSkin {
     private var scopeScreen: Screen? = null
     private var scopeVanilla = true
 
+    /** True when [id] would be drawn as glass right now. */
+    fun skins(id: Identifier): Boolean = skinFor(id) != null
+
     /** True when the sprite was drawn as glass and vanilla's draw should be skipped. */
     fun sprite(g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
         val skin = skinFor(id) ?: return false
@@ -79,12 +82,12 @@ object GuiSkin {
             Kind.ICON -> {
                 val icon = Decor.sprite(id, w, h) ?: return false
                 SkinGlass.draw(g, x, y, w, h, skin.style, hover(skin, x, y, w, h), alpha)
-                if (icon !== Decor.EMPTY) g.blit(RenderPipelines.GUI_TEXTURED, icon, x, y, 0f, 0f, w, h, w, h, w, h, ARGB.white(alpha))
+                if (icon !== Decor.EMPTY) g.blit(GUI_TEXTURED, icon, x, y, 0f, 0f, w, h, w, h, w, h, ARGB.white(alpha))
             }
             Kind.ARROW -> {
                 val shape = Decor.silhouette(id, w, h) ?: return false
                 val tint = if (skin.lit) Theme.ACCENT.rgb else Theme.TEXT_SECONDARY.rgb
-                g.blit(RenderPipelines.GUI_TEXTURED, shape, x, y, 0f, 0f, w, h, w, h, w, h, fade(tint, alpha))
+                g.blit(GUI_TEXTURED, shape, x, y, 0f, 0f, w, h, w, h, w, h, fade(tint, alpha))
             }
             Kind.GLASS_ARROW -> return glassArrow(g, id, x, y, w, h, skin, if (color and RGB != RGB) alpha * DISABLED else alpha)
             Kind.RECOLOR -> return recolor(g, id, x, y, w, h, 0, 0, w, h, skin.recipe, alpha)
@@ -308,11 +311,11 @@ object GuiSkin {
         v: Int, sw: Int, sh: Int, alpha: Float,
     ) {
         val texture = Decor.mark(id, sw, sh, mark) ?: return
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u.toFloat(), v.toFloat(), w, h, sw, sh, fade(argb, alpha))
+        g.blit(GUI_TEXTURED, texture, x, y, u.toFloat(), v.toFloat(), w, h, sw, sh, fade(argb, alpha))
     }
 
     private fun blitWhole(g: GuiGraphicsExtractor, texture: Identifier, x: Int, y: Int, w: Int, h: Int, argb: Int) =
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h, w, h, argb)
+        g.blit(GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, w, h, w, h, argb)
 
     /* The shared GlassCheck; vanilla only highlights a focused checkbox, ours also answers the mouse. */
     private fun checkbox(g: GuiGraphicsExtractor, x: Int, y: Int, w: Int, h: Int, skin: Skin, alpha: Float) {
@@ -397,11 +400,14 @@ object GuiSkin {
                 Skin(Group.WIDGET, kind = Kind.CHECKBOX, lit = p.endsWith("_highlighted"), selected = selected)
             WIDGET_ICONS.any(p::startsWith) -> Skin(Group.WIDGET, kind = Kind.ICON, lit = lit, dim = dim)
             p == "icon/checkmark" -> Skin(Group.MENU, kind = Kind.CHECKMARK)
-            p.startsWith("widget/tab") ->
-                Skin(Group.WIDGET, kind = Kind.TAB, lit = p.endsWith("_highlighted"), selected = selected, bar = false)
+            p.startsWith("widget/tab") || p.startsWith("friends/tab") -> Skin(
+                Group.WIDGET, kind = Kind.TAB, lit = p.endsWith("_highlighted") || p.endsWith("_focused"),
+                selected = selected, bar = false,
+            )
             WIDGETS.any(p::startsWith) -> Skin(Group.WIDGET, lit = lit, dim = dim)
             p == "popup/background" -> Skin(Group.MENU, Glass.TOOLTIP)
             p in MENU_PANELS -> Skin(Group.MENU, Glass.CARD)
+            p == "friends/background_light" -> Skin(Group.MENU, Glass.CELL)
             p == "gamemode_switcher/slot" -> Skin(Group.MENU)
             p == "gamemode_switcher/selection" -> Skin(Group.MENU, kind = Kind.OUTLINE)
             p.startsWith("advancements/tab_") -> tabSkin(Group.MENU, selected, advancementEdge(p), advancementEnd(p))
@@ -481,6 +487,7 @@ object GuiSkin {
     private val WIDGET_ICONS = listOf(
         "widget/cross_button", "widget/locked_button", "widget/unlocked_button", "dialog/warning_button",
         "social_interactions/report_button", "social_interactions/mute_button", "social_interactions/unmute_button",
+        "friends/profile",
     )
     private val MENU_PANELS = setOf("social_interactions/background", "friends/background", "friends/background_dark")
     private val EFFECTS = setOf(

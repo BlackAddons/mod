@@ -13,6 +13,7 @@ import org.blackaddons.api.util.sanitizeUtf16
 import org.blackaddons.blackskija.api.*
 import org.blackaddons.blackskija.api.draw.*
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.textureViewOf
 import org.joml.Matrix3x2fc
 import java.awt.Color
 import java.nio.file.Files
@@ -454,7 +455,7 @@ object SkijaRenderer : Renderer {
             body.texturePath().also { if (body is ClientAsset.DownloadedTexture) playerSkinIds[name] = it }
         }
         val view = runCatching {
-            Minecraft.getInstance().textureManager.getTexture(skinId).textureView
+            textureViewOf(skinId)
         }.getOrNull() ?: return false
         val image = SkijaTextures.wrap(view, premultiplied = false) ?: return false
         val scaleX = image.width / 64f

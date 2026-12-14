@@ -26,7 +26,7 @@ version = prop("mod_version")
 group = (listOf(prop("maven_group")) + project.path.removePrefix(":").split(":").dropLast(1))
     .joinToString(".")
 
-// Matches the platform's Java version (Minecraft 26.3 needs 25). An older platform would need this lowered.
+// Matches the platform's Java version (Minecraft 26.4 needs 25). An older platform would need this lowered.
 val targetJavaVersion = 25
 
 java {

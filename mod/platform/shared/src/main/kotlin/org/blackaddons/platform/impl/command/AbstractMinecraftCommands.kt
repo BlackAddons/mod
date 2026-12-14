@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.minecraft.client.Minecraft
-import net.minecraft.client.multiplayer.ClientSuggestionProvider
 import net.minecraft.network.chat.Component
 import org.blackaddons.api.Platform
 import org.blackaddons.api.chat.ChatMessage
@@ -19,6 +18,9 @@ import org.blackaddons.api.commands.*
 import org.blackaddons.api.util.cleanCommand
 import org.blackaddons.api.util.splitWhitespace
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.SuggestionSource
+import org.blackaddons.platform.compat.completeServerCommand
+import org.blackaddons.platform.compat.serverCommandRoot
 import org.blackaddons.platform.impl.chat.toComponent
 import org.blackaddons.platform.mixin.command.CommandNodeAccessor
 import java.util.concurrent.CompletableFuture
@@ -45,8 +47,8 @@ abstract class AbstractMinecraftCommands(
     private val pending = CopyOnWriteArrayList<Pending>()
     private val dynamicAliases = mutableListOf<DynamicAlias>()
     private val registeredAliasNames = mutableSetOf<String>()
-    private val displacedAliasNodes = mutableMapOf<String, CommandNode<ClientSuggestionProvider>>()
-    private var aliasRoot: CommandNode<ClientSuggestionProvider>? = null
+    private val displacedAliasNodes = mutableMapOf<String, CommandNode<SuggestionSource>>()
+    private var aliasRoot: CommandNode<SuggestionSource>? = null
     private val aliasLock = Any()
 
     init {
@@ -84,8 +86,7 @@ abstract class AbstractMinecraftCommands(
 
     fun reapplyDynamicAliases() {
         val connection = Minecraft.getInstance().connection ?: return
-        val chatDispatcher = connection.commands
-        val root = chatDispatcher.root
+        val root = connection.serverCommandRoot()
 
         if (root !== aliasRoot) {
             aliasRoot = root
@@ -118,7 +119,7 @@ abstract class AbstractMinecraftCommands(
             removeCommandNode(root, name)
 
             val cleanedTarget = alias.targetCommand.cleanCommand()
-            val literal = LiteralArgumentBuilder.literal<ClientSuggestionProvider>(name)
+            val literal = LiteralArgumentBuilder.literal<SuggestionSource>(name)
                 .executes { 1 }
 
             if (cleanedTarget.isNotEmpty()) {
@@ -129,7 +130,7 @@ abstract class AbstractMinecraftCommands(
                     }
                 } else {
                     literal.then(
-                        RequiredArgumentBuilder.argument<ClientSuggestionProvider, String>("args", StringArgumentType.greedyString())
+                        RequiredArgumentBuilder.argument<SuggestionSource, String>("args", StringArgumentType.greedyString())
                             .suggests { context, builder ->
                                 getAliasSuggestions(cleanedTarget, builder, context.source)
                             }
@@ -138,19 +139,19 @@ abstract class AbstractMinecraftCommands(
                 }
             }
 
-            chatDispatcher.register(literal)
+            root.addChild(literal.build())
             registeredAliasNames += name
         }
     }
 
     private fun findTargetNode(
-        root: CommandNode<ClientSuggestionProvider>,
+        root: CommandNode<SuggestionSource>,
         commandPath: String,
-    ): CommandNode<ClientSuggestionProvider>? {
+    ): CommandNode<SuggestionSource>? {
         val tokens = commandPath.trim().removePrefix("/").splitWhitespace()
         if (tokens.isEmpty()) return null
 
-        var current: CommandNode<ClientSuggestionProvider> = root
+        var current: CommandNode<SuggestionSource> = root
         for (token in tokens) {
             current = current.getChild(token) ?: return null
         }
@@ -160,17 +161,15 @@ abstract class AbstractMinecraftCommands(
     private fun getAliasSuggestions(
         cleanedCommand: String,
         builder: SuggestionsBuilder,
-        source: ClientSuggestionProvider,
+        source: SuggestionSource,
     ): CompletableFuture<Suggestions> {
         val connection = Minecraft.getInstance().connection ?: return builder.buildFuture()
         val remaining = builder.remaining
         val virtualPrefix = "$cleanedCommand "
         val virtualCommand = "$virtualPrefix$remaining"
-        val dispatcher = connection.commands
 
         return try {
-            val parseResults = dispatcher.parse(virtualCommand, source)
-            dispatcher.getCompletionSuggestions(parseResults, virtualCommand.length).thenApply { suggestions ->
+            connection.completeServerCommand(virtualCommand, source).thenApply { suggestions ->
                 val virtualPrefixLen = virtualPrefix.length
                 for (suggestion in suggestions.list) {
                     val startInVirtual = suggestion.range.start

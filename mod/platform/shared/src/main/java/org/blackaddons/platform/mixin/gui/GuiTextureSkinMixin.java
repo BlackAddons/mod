@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Every textured GUI blit funnels through this overload, so {@link MenuGlass} sees menu backgrounds, lists and
- * separators wherever they are drawn. Both RenderPipeline descriptors are listed, as in {@link GuiSpriteSkinMixin}.
+ * separators wherever they are drawn. Every pipeline descriptor is listed, as in {@link GuiSpriteSkinMixin}.
  */
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiTextureSkinMixin {
@@ -20,6 +20,7 @@ public abstract class GuiTextureSkinMixin {
         method = {
             "blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
             "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
+            "blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
         },
         at = @At("HEAD"),
         cancellable = true)

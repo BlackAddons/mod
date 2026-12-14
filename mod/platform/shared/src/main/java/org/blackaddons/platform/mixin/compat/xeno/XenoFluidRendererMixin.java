@@ -38,9 +38,25 @@ public abstract class XenoFluidRendererMixin {
             target = "Lnet/minecraft/util/ARGB;scaleRGB(IF)I"
         ),
         index = 0,
+        require = 0,
         remap = false
     )
     private int blackaddons$applyFmeTint(int color) {
+        return FmeBlockRemapper.multiplyTint(color, this.blackaddons$fmeTint.get());
+    }
+
+    /* Xeno for 26.4 hands the face color straight to the buffer; older Xeno matches the hook above instead. */
+    @ModifyArg(
+        method = "tesselate",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/xeno/client/common/render/chunk/XenoSectionLayerBuffer;writeQuad(FFFFFFFFFFFFFFFFFFFFIIIZ)V"
+        ),
+        index = 20,
+        require = 0,
+        remap = false
+    )
+    private int blackaddons$applyFmeFaceTint(int color) {
         return FmeBlockRemapper.multiplyTint(color, this.blackaddons$fmeTint.get());
     }
 }

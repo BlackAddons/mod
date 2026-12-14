@@ -1,6 +1,5 @@
 package org.blackaddons.platform.mixin.gui;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import org.blackaddons.platform.impl.gui.MinecraftContainerOverlays;
@@ -19,9 +18,9 @@ public abstract class ContainerScreenRenderMixin {
     @Inject(
         method = "extractBackground",
         at = @At(value = "INVOKE", shift = At.Shift.AFTER,
-                 target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"),
+                 target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractBackground"),
         cancellable = true)
-    private void blackaddons$hideContainerTexture(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+    private void blackaddons$hideContainerTexture(CallbackInfo ci) {
         if (MinecraftContainerOverlays.INSTANCE.suppressesVanilla((AbstractContainerScreen<?>) (Object) this)) ci.cancel();
     }
 }

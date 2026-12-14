@@ -2,11 +2,12 @@ package org.blackaddons.platform.ui.skin
 
 import com.mojang.blaze3d.platform.NativeImage
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import org.blackaddons.api.ui.theme.GlassDecor
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.registerImageTexture
+import org.blackaddons.platform.compat.releaseImageTexture
 import org.blackaddons.platform.util.modId
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -128,7 +129,7 @@ internal object Decor {
             val out = NativeImage(ow, marks.size / ow, false)
             for (i in marks.indices) out.setPixel(i % ow, i / ow, marks[i])
             val id = modId("decor/${nextId++}")
-            mc.textureManager.register(id, DynamicTexture({ "blackaddons-decor" }, out))
+            registerImageTexture(id, "blackaddons-decor", out)
             return id
         }
     }
@@ -183,8 +184,7 @@ internal object Decor {
     }
 
     private fun clear() {
-        val textures = Minecraft.getInstance().textureManager
-        for (id in made.values) if (id != null && id !== EMPTY) textures.release(id)
+        for (id in made.values) if (id != null && id !== EMPTY) releaseImageTexture(id)
         made.clear()
     }
 

@@ -85,7 +85,7 @@ dependencies {
         include("io.github.classgraph:$module:${prop("classgraph_version")}")
 
     // Dev-only mods.
-    runtimeOnly("maven.modrinth:in-game-account-switcher:$iasVersion")
+    if (iasVersion.isNotEmpty()) runtimeOnly("maven.modrinth:in-game-account-switcher:$iasVersion")
     runtimeOnly("maven.modrinth:modmenu:$modmenuVersion")
 
     compileOnly("maven.modrinth:modmenu:$modmenuVersion")

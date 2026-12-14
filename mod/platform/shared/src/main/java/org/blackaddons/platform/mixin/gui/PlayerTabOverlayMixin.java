@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class PlayerTabOverlayMixin {
 
     @ModifyExpressionValue(
-        method = "extractRenderState",
+        method = {"extractRenderState", "extractContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerTabOverlay;getNameForDisplay(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;")
     )
     private Component blackaddons$tabName(Component vanilla) {

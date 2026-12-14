@@ -8,6 +8,7 @@ import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.util.color.lerpColor
+import org.blackaddons.platform.compat.shown
 import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 
@@ -38,7 +39,7 @@ internal class ConfirmCard {
         this.question = question
         this.choices = choices
         this.scale = scale
-        choices.forEach { it.widget.visible = open && anchor != null }
+        choices.forEach { it.widget.shown = open && anchor != null }
         if (!open || anchor == null || choices.isEmpty()) {
             box = null
             return

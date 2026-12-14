@@ -14,7 +14,7 @@ Confirm agreement on your first merge request (the MR template has a checkbox).
 
 ## Prerequisites
 
-- **JDK 25.** Every module targets Java 25, on every platform (26.3 and 26.2). Let
+- **JDK 25.** Every module targets Java 25, on every platform (26.4, 26.3 and 26.2). Let
   Gradle's toolchain detection pick it up.
 - **IntelliJ IDEA** (recommended). The repo is not shipped with a Gradle wrapper -
   the IDE's bundled Gradle (9.8.x) is used.
@@ -41,7 +41,7 @@ so only a Gradle sync puts it on the classpath.
 ## Building
 
 Jars land in `mod/platform/<version>/build/libs/` (legit + cheat) and
-`addons/extras/<version>/build/libs/` (extras), for `26.3` and `26.2`.
+`addons/extras/<version>/build/libs/` (extras), for `26.4`, `26.3` and `26.2`.
 
 ## Where does my change go?
 
@@ -72,7 +72,7 @@ tree. The short version is the table in [`AGENTS.md`](AGENTS.md#where-does-my-ch
 
 1. Branch off `main`.
 2. Make your change; keep commits focused and conventionally prefixed.
-3. Ensure `gradle build-all` passes and you ran the affected edition. Touched shared platform code (`mod/platform/shared`) or a mixin -> run **every** platform (`run-26.3-*` and `run-26.2-*`): a shared mixin is resolved per version and fails only at launch.
+3. Ensure `gradle build-all` passes and you ran the affected edition. Touched shared platform code (`mod/platform/shared`) or a mixin -> run **every** platform (`run-26.4-*`, `run-26.3-*` and `run-26.2-*`): a shared mixin is resolved per version and fails only at launch.
 4. Open an MR against `main`. The `verify` job must be green.
 5. Fill in the MR template, including the CLA checkbox.
 

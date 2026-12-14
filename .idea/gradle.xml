@@ -24,10 +24,12 @@
             <option value="$PROJECT_DIR$/addons/cheat" />
             <option value="$PROJECT_DIR$/addons/cheat/26.2" />
             <option value="$PROJECT_DIR$/addons/cheat/26.3" />
+            <option value="$PROJECT_DIR$/addons/cheat/26.4" />
             <option value="$PROJECT_DIR$/addons/cheat/core" />
             <option value="$PROJECT_DIR$/addons/extras" />
             <option value="$PROJECT_DIR$/addons/extras/26.2" />
             <option value="$PROJECT_DIR$/addons/extras/26.3" />
+            <option value="$PROJECT_DIR$/addons/extras/26.4" />
             <option value="$PROJECT_DIR$/addons/extras/core" />
             <option value="$PROJECT_DIR$/api" />
             <option value="$PROJECT_DIR$/buildSrc" />
@@ -36,6 +38,7 @@
             <option value="$PROJECT_DIR$/mod/platform" />
             <option value="$PROJECT_DIR$/mod/platform/26.2" />
             <option value="$PROJECT_DIR$/mod/platform/26.3" />
+            <option value="$PROJECT_DIR$/mod/platform/26.4" />
           </set>
         </option>
         <option name="resolveExternalAnnotations" value="true" />

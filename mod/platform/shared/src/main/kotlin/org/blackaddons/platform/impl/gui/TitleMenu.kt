@@ -24,6 +24,7 @@ import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.util.I18n
 import org.blackaddons.core.ui.screen.ClickGuiScreen
+import org.blackaddons.platform.compat.shown
 import org.blackaddons.platform.event.impl.RenderScreenEvent
 import java.awt.Color
 import java.util.Collections
@@ -304,11 +305,11 @@ internal object TitleMenu {
             // Sized to our font, not vanilla's, so the click area matches what's drawn.
             val width = Render.textWidth(slot.label, sf(LEGAL_TEXT), Fonts.regular).toInt() + 1
             val height = Render.textHeight(sf(LEGAL_TEXT), Fonts.regular).toInt() + 1
-            slot.widget.visible = legalOpen
+            slot.widget.shown = legalOpen
             slot.widget.setSize(width, height)
             slot.widget.setPosition(si(EDGE) + si(LEGAL_SIZE) + si(EDGE), screen.height - si(EDGE) - si(LEGAL_SIZE) / 2 - height / 2)
         }
-        slots.filter { it.role == Role.HIDDEN }.forEach { it.widget.visible = false }
+        slots.filter { it.role == Role.HIDDEN }.forEach { it.widget.shown = false }
         layoutPopover(screen)
     }
 

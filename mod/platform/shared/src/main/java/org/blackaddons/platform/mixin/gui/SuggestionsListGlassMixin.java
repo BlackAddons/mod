@@ -2,6 +2,7 @@ package org.blackaddons.platform.mixin.gui;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.renderer.Rect2i;
@@ -21,7 +22,7 @@ public abstract class SuggestionsListGlassMixin {
     @Shadow @Final private Rect2i rect;
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void blackaddons$popup(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void blackaddons$popup(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
         ChatGlass.INSTANCE.suggestions(graphics, rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight());
     }
 

@@ -93,8 +93,10 @@ verify:
     paths:
       # Every platform, or the artifact silently ships a subset of what was verified. The MC version is
       # part of each jar name, so nothing collides.
+      - mod/platform/26.4/build/libs/*.jar
       - mod/platform/26.3/build/libs/*.jar
       - mod/platform/26.2/build/libs/*.jar
+      - addons/extras/26.4/build/libs/*.jar
       - addons/extras/26.3/build/libs/*.jar
       - addons/extras/26.2/build/libs/*.jar
     exclude:
