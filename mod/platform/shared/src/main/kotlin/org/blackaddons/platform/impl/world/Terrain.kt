@@ -4,7 +4,6 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.tags.BlockTags
-import net.minecraft.tags.FluidTags
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.block.PowderSnowBlock
 import net.minecraft.world.level.block.WebBlock
@@ -16,6 +15,9 @@ import net.minecraft.world.level.material.FluidState
 import net.minecraft.world.level.pathfinder.PathType
 import org.blackaddons.api.event.world.BlockChangeEvent
 import org.blackaddons.api.world.*
+import org.blackaddons.platform.compat.STICKY_PATH
+import org.blackaddons.platform.compat.isLava
+import org.blackaddons.platform.compat.isWater
 import org.blackaddons.platform.mixin.world.WalkNodeEvaluatorInvoker
 import java.util.IdentityHashMap
 
@@ -23,7 +25,7 @@ import java.util.IdentityHashMap
 internal object Terrain {
 
     private val DAMAGING = setOf(PathType.LAVA, PathType.FIRE, PathType.DAMAGING, PathType.DAMAGE_CAUTIOUS)
-    private val SLOWING = setOf(PathType.POWDER_SNOW, PathType.STICKY_HONEY)
+    private val SLOWING = setOf(PathType.POWDER_SNOW, STICKY_PATH)
 
     /** [state] as if it stood at [pos], no matter what [level] holds there now. */
     fun of(state: BlockState, level: BlockGetter, pos: BlockPos): BlockTerrain {
@@ -38,8 +40,8 @@ internal object Terrain {
                 Box3d(Vec3d(it.minX, it.minY, it.minZ), Vec3d(it.maxX, it.maxY, it.maxZ))
             },
             fluid = when {
-                fluid.`is`(FluidTags.WATER) -> TerrainFluid.WATER
-                fluid.`is`(FluidTags.LAVA) -> TerrainFluid.LAVA
+                fluid.isWater() -> TerrainFluid.WATER
+                fluid.isLava() -> TerrainFluid.LAVA
                 else -> null
             },
             climbable = state.`is`(BlockTags.CLIMBABLE),

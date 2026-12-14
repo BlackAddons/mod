@@ -13,7 +13,7 @@ multi-module, multi-edition mod maintainable.
 
 ## Big picture
 
-BlackAddons is a Fabric client mod for **Minecraft 26.3 and 26.2**, focused on
+BlackAddons is a Fabric client mod for **Minecraft 26.4, 26.3 and 26.2**, focused on
 Hypixel Skyblock. From one source tree it ships **two editions**:
 
 - **Legit** - quality-of-life, HUD, dungeon, and Skyblock features. No cheats.
@@ -38,9 +38,9 @@ Edition)").
 2. **The version-specific layer is swappable, not scattered.** There are no
    `#if`-style version switches sprinkled through the code. Instead, every
    Minecraft-facing capability is an interface (`Platform.*` facade) whose
-   implementation lives in a per-version module: `:mod:platform:26.3`
-   and `:mod:platform:26.2`. Adding Minecraft 26.4 later means adding a
-   `mod/platform/26.4/` sibling - the core doesn't move.
+   implementation lives in a per-version module: `:mod:platform:26.4`,
+   `:mod:platform:26.3` and `:mod:platform:26.2`. Adding Minecraft 26.5 later means adding a
+   `mod/platform/26.5/` sibling - the core doesn't move.
 
    The ratio is the point. Two live platforms share **one** `mod/platform/shared/`
    source dir; only a handful of files per platform are genuinely per-version, and
@@ -59,16 +59,19 @@ mod/
   ├─ core/            <- :mod:core - host implementation (ClickGUI, FeatureManager, config, features)
   └─ platform/
        ├─ shared/     <- a bare source dir (NOT a module) - MC-touching code every platform shares
-       ├─ 26.3/       <- :mod:platform:26.3 - mixins, facade impls, jar assembly, the Skija renderer
+       ├─ 26.4/       <- :mod:platform:26.4 - mixins, facade impls, jar assembly, the Skija renderer
+       ├─ 26.3/       <- :mod:platform:26.3 - the same, for 26.3
        └─ 26.2/       <- :mod:platform:26.2 - the same, for 26.2
 addons/               <- one folder per addon: its MC-free half and its per-version half, side by side
   ├─ cheat/
   │    ├─ core/       <- :addons:cheat:core - CheatAddon + every cheat, MC-free, cheat jar only
-  │    ├─ 26.3/       <- :addons:cheat:26.3 - no sources: the dev fabric.mod.json for runClient
+  │    ├─ 26.4/       <- :addons:cheat:26.4 - no sources: the dev fabric.mod.json for runClient
+  │    ├─ 26.3/       <- :addons:cheat:26.3 - the same, for 26.3
   │    └─ 26.2/       <- :addons:cheat:26.2 - the same, for 26.2
   └─ extras/
        ├─ core/       <- :addons:extras:core - the Extras addon's version-neutral code
-       ├─ 26.3/       <- :addons:extras:26.3 - ships Extras as a standalone jar for 26.3
+       ├─ 26.4/       <- :addons:extras:26.4 - ships Extras as a standalone jar for 26.4
+       ├─ 26.3/       <- :addons:extras:26.3 - the same, for 26.3
        └─ 26.2/       <- :addons:extras:26.2 - the same, for 26.2
 ```
 
@@ -175,7 +178,7 @@ mappings.
 
 It holds platform code that touches Minecraft but uses only API names stable
 across the versions we target - player/world/session reads, the cosmetics bridge,
-the `Abstract*` facade bases, the entrypoints. Two platforms (26.3 and 26.2) compile it today. A
+the `Abstract*` facade bases, the entrypoints. Three platforms (26.4, 26.3 and 26.2) compile it today. A
 file earns a place here only if its logic is genuinely version-neutral; anything that diverges per
 version stays in the platform module.
 
@@ -227,7 +230,7 @@ is where the contract gets an implementation:
 
 ### `:mod:platform:<version>` - the Minecraft layer
 
-Fabric Loom, Java 25. One module per Minecraft version (`26.3`, `26.2`), each compiling its own
+Fabric Loom, Java 25. One module per Minecraft version (`26.4`, `26.3`, `26.2`), each compiling its own
 sources plus `mod/platform/shared`. Depends on `:mod:core` + `:api`. This is the only place that
 imports `net.minecraft.*`. In `shared`:
 
@@ -257,7 +260,7 @@ portability and MC-binding ergonomics:
 - **`:addons:cheat:core`** - pure JVM. Holds `CheatAddon` (the `blackaddons:addon` entrypoint object)
   and every cheat; MC access goes through `Platform` facades. Bundled into the cheat jar only - the
   legit jar never carries it.
-- **`:addons:cheat:<version>`** (`26.3`, `26.2`) - Fabric Loom, no sources: a dev-only
+- **`:addons:cheat:<version>`** (`26.4`, `26.3`, `26.2`) - Fabric Loom, no sources: a dev-only
   `fabric.mod.json`, so `runClient` loads the cheats through the addon entrypoint. Its output is
   merged into the cheat jar by `:mod:platform:<version>:cheatJar`.
 
@@ -273,7 +276,7 @@ Extras is the worked example of a **standalone** addon (as opposed to the
 bundled cheat). It's a port of select features from older addons:
 
 - **`addons/extras/core`** - pure-JVM, version-neutral feature code + domain types.
-- **`:addons:extras:<version>`** (`26.3`, `26.2`) - the shipping vehicle: a real `fabric.mod.json`,
+- **`:addons:extras:<version>`** (`26.4`, `26.3`, `26.2`) - the shipping vehicle: a real `fabric.mod.json`,
   `ExtrasClient` (the bits that need Minecraft), and `addons/extras/core`'s classes and resources.
   `:api`, `:mod:core` and the platform are provided by the host at runtime, never nested.
   Build/run via `build-<version>-extras` / `run-<version>-extras`.
@@ -285,7 +288,7 @@ bundled cheat). It's a port of select features from older addons:
 Convenience tasks are registered under the **`blackaddons`** Gradle group so no
 one has to remember which subproject carries which entrypoint.
 
-Every task exists once per platform; substitute `26.2` for `26.3` throughout.
+Every task exists once per platform; substitute `26.4` or `26.2` for `26.3` throughout.
 
 | Task                       | Result                          |
 |----------------------------|---------------------------------|
@@ -330,16 +333,16 @@ jars. See "One build" above for what that cost. It is all gone.
 
 This is what all the above buys you, and it has been paid out more than once: platforms were added
 this way, and only a handful of files per platform turned out to be genuinely per-version
-against the ~180 in `mod/platform/shared/`. To add, say, 26.4:
+against the ~180 in `mod/platform/shared/`. To add, say, 26.5:
 
-1. Copy `mod/platform/26.3/`, `addons/cheat/26.3/` and `addons/extras/26.3/` to `.../26.4/`. Their build
+1. Copy `mod/platform/26.4/`, `addons/cheat/26.4/` and `addons/extras/26.4/` to `.../26.5/`. Their build
    files only apply a convention plugin (`blackaddons.platform`, `-cheat-platform`, `-extras-platform` in
    buildSrc), which reads the version from the folder name.
-2. Add the `mc264_*` properties to the **root** `gradle.properties` (Minecraft, Fabric API, the
+2. Add the `mc265_*` properties to the **root** `gradle.properties` (Minecraft, Fabric API, the
    BlackSkija/BlackVertex artifacts, archives base name) - never a module-level one.
 3. `settings.gradle.kts`: `include` the three new modules.
-4. Root `build.gradle.kts`: the `alias(...)` lines (`build-26.4-legit/-cheat/-extras`,
-   `run-26.4-*`) and the new build tasks in `build-all`'s list.
+4. Root `build.gradle.kts`: the `alias(...)` lines (`build-26.5-legit/-cheat/-extras`,
+   `run-26.5-*`) and the new build tasks in `build-all`'s list.
 5. `.gitlab-ci.yml`: the new modules' `build/libs/*.jar` artifact paths.
 6. Fix up whatever `net.minecraft.*` calls actually changed: the version's `compat/` (`McCompat` and
    friends) and the mixins whose targets moved. Version-neutral code in `mod/platform/shared/` and the

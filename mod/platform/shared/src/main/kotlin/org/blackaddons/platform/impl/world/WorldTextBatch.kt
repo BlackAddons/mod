@@ -1,5 +1,4 @@
 package org.blackaddons.platform.impl.world
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.network.chat.Component
@@ -10,6 +9,7 @@ import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.phys.Vec3
 import org.blackaddons.core.render.WorldRenderPrefs
 import org.blackaddons.core.render.WorldTextFont
+import org.blackaddons.platform.compat.LevelRenderContext
 import org.blackaddons.platform.compat.drawText
 import org.blackaddons.platform.compat.mainCamera
 import org.blackaddons.platform.font.MinecraftGlobalFonts

@@ -31,7 +31,13 @@ public abstract class FogRendererMixin {
     }
 
     /* Near the world's bottom vanilla darkens the fog toward black, which our sky fades into at the horizon. */
-    @ModifyExpressionValue(method = "computeFogColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F"))
+    @ModifyExpressionValue(
+        method = "computeFogColor",
+        at = {
+            @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F"),
+            @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F"),
+        }
+    )
     private float blackaddons$noVoidDarknessUnderReplacedSky(float darkness, @Local FogType fogType) {
         return fogType == FogType.ATMOSPHERIC && SkyReplacement.horizon() != null ? 0f : darkness;
     }

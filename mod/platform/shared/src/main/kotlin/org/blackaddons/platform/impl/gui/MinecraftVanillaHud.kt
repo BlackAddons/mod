@@ -1,12 +1,12 @@
 package org.blackaddons.platform.impl.gui
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.resources.Identifier
 import org.blackaddons.api.hud.VanillaHud
 import org.blackaddons.api.hud.VanillaHudPart
 import org.blackaddons.platform.Installable
+import org.blackaddons.platform.compat.hiddenWhen
 import java.util.EnumMap
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -24,11 +24,7 @@ object MinecraftVanillaHud : VanillaHud, Installable {
     override fun install() {
         for (part in VanillaHudPart.entries) {
             val hiders = conditions.getValue(part)
-            HudElementRegistry.replaceElement(idOf(part)) { original ->
-                HudElement { graphics, delta ->
-                    if (hiders.none { it() }) original.extractRenderState(graphics, delta)
-                }
-            }
+            HudElementRegistry.replaceElement(idOf(part)) { original -> original.hiddenWhen { hiders.any { it() } } }
         }
     }
 

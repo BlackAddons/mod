@@ -11,8 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Every whole-sprite GUI draw funnels through this overload, so {@link GuiSkin} sees buttons, edit boxes, sliders and
- * container sprites from vanilla and other mods alike. Both versions' descriptors are listed because RenderPipeline
- * changed package in 26.3; only one exists at runtime, and the handler reads only version-neutral arguments.
+ * container sprites from vanilla and other mods alike. Every version's descriptor is listed because RenderPipeline
+ * changed package in 26.3 and became GuiPipeline in 26.4; only one exists at runtime, and the handler reads only
+ * version-neutral arguments.
  */
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiSpriteSkinMixin {
@@ -21,6 +22,7 @@ public abstract class GuiSpriteSkinMixin {
         method = {
             "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
             "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
+            "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
         },
         at = @At("HEAD"),
         cancellable = true)
@@ -40,6 +42,7 @@ public abstract class GuiSpriteSkinMixin {
         method = {
             "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIIII)V",
             "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIIII)V",
+            "blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIIII)V",
         },
         at = @At("HEAD"),
         cancellable = true)

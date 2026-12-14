@@ -18,17 +18,47 @@ internal object CustomSkyRenderer {
     private val ubo by uboLazy
     private var mainPassBuffer: GpuBuffer? = null
 
+    /* Rotated before the next write rather than after the draw: 26.4 draws inside an open pass, where no fence goes. */
+    private var rotatePending = false
+    private var prepared: Frame? = null
+
+    private class Frame(val pipeline: RenderPipeline, val buffer: GpuBuffer, val bakes: List<Pair<SkyBake, GpuTextureView>>)
+
     @JvmStatic
     fun draw() {
-        val style = SkyReplacement.style ?: return
+        prepare()
+        drawPrepared()
+    }
+
+    /** Writes the next [drawPrepared]'s uniforms and bakes ahead: 26.4's sky pass is already open when it draws. */
+    @JvmStatic
+    fun prepare() {
+        prepared = frame()
+    }
+
+    /** Draws what [prepare] wrote. It never maps or fences, so it is safe inside an open pass. */
+    @JvmStatic
+    fun drawPrepared() {
+        val frame = prepared ?: return
+        prepared = null
+        drawSkyPass(frame.pipeline, frame.buffer, frame.bakes)
+    }
+
+    private fun frame(): Frame? {
+        val style = SkyReplacement.style ?: return null
         val viewPass = EntityView.rendering
-        val buffer = if (viewPass) mainPassBuffer ?: return else ubo.currentBuffer()
-        if (!viewPass && !writeSkyUniforms(buffer)) return
+        if (!viewPass && rotatePending) {
+            ubo.rotate()
+            rotatePending = false
+        }
+        val buffer = if (viewPass) mainPassBuffer ?: return null else ubo.currentBuffer()
+        if (!viewPass && !writeSkyUniforms(buffer)) return null
         val bakes = style.bakes.map { it to baked.getOrPut(it) { renderSkyBake(it) } }
-        drawSkyPass(pipelines.getOrPut(style) { newSkyPipeline(style) }, buffer, bakes)
-        if (viewPass) return
-        mainPassBuffer = buffer
-        ubo.rotate()
+        if (!viewPass) {
+            mainPassBuffer = buffer
+            rotatePending = true
+        }
+        return Frame(pipelines.getOrPut(style) { newSkyPipeline(style) }, buffer, bakes)
     }
 
     fun close() {
@@ -36,5 +66,7 @@ internal object CustomSkyRenderer {
         baked.clear()
         if (uboLazy.isInitialized()) ubo.close()
         mainPassBuffer = null
+        rotatePending = false
+        prepared = null
     }
 }

@@ -1,24 +1,18 @@
 package org.blackaddons.platform.compat
 
-import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.screens.Overlay
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.SubmitNodeStorage
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer
-import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.Identifier
-import net.minecraft.util.Util
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import org.joml.Vector4f
@@ -101,27 +95,8 @@ internal fun Minecraft.showTitleCard(
     setSubtitle(subtitle)
 }
 
-/* Vanilla's see-through grayscale text sorts by distance without depth, so a shadow can land on its glyph. */
-private val emitOrderGrayscaleTextSeeThrough = Util.memoize<Identifier, RenderType> { texture ->
-    RenderType.create(
-        "ba_text_grayscale_see_through",
-        RenderSetup.builder(RenderPipelines.TEXT_GRAYSCALE_SEE_THROUGH).withTexture("Sampler0", texture).useLightmap().createRenderSetup(),
-    )
-}
-
-internal fun emitOrderSeeThroughText(texture: Identifier, colored: Boolean, vanilla: RenderType): RenderType =
-    if (colored) vanilla else emitOrderGrayscaleTextSeeThrough.apply(texture)
-
 internal fun Minecraft.joinSessionServer(serverId: String) =
     services().sessionService().joinServer(user.profileId, user.accessToken, serverId)
 
 internal fun clearFontPage(encoder: CommandEncoder, texture: GpuTexture) =
     encoder.clearColorTexture(texture, Vector4f(0f, 0f, 0f, 0f))
-
-internal fun uploadFontMask(
-    encoder: CommandEncoder,
-    texture: GpuTexture,
-    image: NativeImage,
-    x: Int,
-    y: Int,
-) = encoder.writeToTexture(texture, image, 0, 0, x, y)

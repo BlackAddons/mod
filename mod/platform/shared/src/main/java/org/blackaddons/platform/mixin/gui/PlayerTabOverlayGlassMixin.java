@@ -19,7 +19,7 @@ public abstract class PlayerTabOverlayGlassMixin {
     @Shadow private @Nullable Component footer;
 
     @WrapOperation(
-        method = "extractRenderState",
+        method = {"extractRenderState", "extractContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", ordinal = 0))
     private void blackaddons$header(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color,
                                     Operation<Void> original) {
@@ -27,7 +27,7 @@ public abstract class PlayerTabOverlayGlassMixin {
     }
 
     @WrapOperation(
-        method = "extractRenderState",
+        method = {"extractRenderState", "extractContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", ordinal = 1))
     private void blackaddons$body(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color,
                                   Operation<Void> original) {
@@ -37,7 +37,7 @@ public abstract class PlayerTabOverlayGlassMixin {
     }
 
     @WrapOperation(
-        method = "extractRenderState",
+        method = {"extractRenderState", "extractContents"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V", ordinal = 3))
     private void blackaddons$footer(GuiGraphicsExtractor graphics, int x0, int y0, int x1, int y1, int color,
                                     Operation<Void> original) {

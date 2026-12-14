@@ -16,6 +16,7 @@ import org.blackaddons.api.event.EventPriority
 import org.blackaddons.api.event.render.DisconnectConfirmationEvent
 import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.util.I18n
+import org.blackaddons.platform.compat.shown
 import org.blackaddons.platform.event.impl.RenderScreenEvent
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -73,9 +74,9 @@ internal object PauseDisconnect {
             .bounds(disconnect.x, disconnect.y, disconnect.width, disconnect.height).build()
         val cancel = Button.builder(CommonComponents.GUI_CANCEL) { open = false }.build()
         val leave = Forward(disconnect.message, disconnect)
-        disconnect.visible = false
-        cancel.visible = false
-        leave.visible = false
+        disconnect.shown = false
+        cancel.shown = false
+        leave.shown = false
         widgets += trigger
         widgets += cancel
         widgets += leave

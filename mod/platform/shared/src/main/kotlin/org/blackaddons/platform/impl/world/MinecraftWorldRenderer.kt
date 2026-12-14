@@ -3,7 +3,6 @@ package org.blackaddons.platform.impl.world
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.minecraft.client.Minecraft
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.world.phys.AABB
@@ -13,6 +12,7 @@ import org.blackaddons.api.util.color.scaled
 import org.blackaddons.api.world.WorldRenderer
 import org.blackaddons.core.anim.WorldAnim
 import org.blackaddons.core.render.WorldRenderPrefs
+import org.blackaddons.platform.compat.LevelRenderContext
 import org.blackaddons.platform.compat.drawGeometry
 import org.blackaddons.platform.compat.endWorldPass
 import org.blackaddons.platform.compat.mainCamera

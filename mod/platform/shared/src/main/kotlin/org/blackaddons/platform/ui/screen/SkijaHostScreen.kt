@@ -10,8 +10,8 @@ import net.minecraft.network.chat.Component
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.ui.widget.MouseScrollInput
-import org.blackaddons.blackskija.api.screen.SkijaScreen
 import org.blackaddons.core.features.impl.settings.UiTheme
+import org.blackaddons.platform.compat.CursorSkijaScreen
 import org.blackaddons.platform.compat.openScreen
 import org.blackaddons.platform.impl.gui.MinecraftPlayerModelPreview
 import org.blackaddons.platform.impl.gui.MinecraftScreen
@@ -23,7 +23,7 @@ import java.nio.file.Path
  * The only Minecraft screen the mod hosts: renders [UiManager]'s top [Panel] and forwards input. Draws from
  * [extractRenderState], not BlackSkija's [draw], because draw() runs at composite time without mouse coordinates.
  */
-class SkijaHostScreen(private val parent: Screen? = null) : SkijaScreen(Component.literal("BlackAddons")) {
+class SkijaHostScreen(private val parent: Screen? = null) : CursorSkijaScreen(Component.literal("BlackAddons")) {
 
     /**
      * In a world, no backdrop so the world shows. In the main menu that's plain black, so we borrow vanilla's panorama
@@ -45,8 +45,7 @@ class SkijaHostScreen(private val parent: Screen? = null) : SkijaScreen(Componen
     // Drawn from extractRenderState instead.
     override fun draw() {}
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick)
+    override fun extractFrame(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         Render.beginPass()
         UiManager.render(mouseX.toFloat(), mouseY.toFloat(), partialTick)
         // Models queued themselves, this just closes the frame.

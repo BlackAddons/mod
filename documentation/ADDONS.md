@@ -25,7 +25,7 @@ The layout, and why:
 
 - **`core/`** holds the whole addon. It has no Minecraft on its classpath, only `blackaddons-api`, so an
   `import net.minecraft.*` does not compile. That is what keeps one source tree working on every version.
-- **`26.3/`, `26.2/`** each ship `core` with that version's manifest. They are three lines; the shared logic
+- **`26.4/`, `26.3/`, `26.2/`** each ship `core` with that version's manifest. They are three lines; the shared logic
   is `gradle/platform.gradle.kts`. Adding a Minecraft version is a folder with that file and its properties.
 
 ## 2. Where the API comes from
@@ -77,7 +77,7 @@ CREATING_FEATURES.md section 3 lists the ready-made events in more detail, and s
 ## 5. Build, test, release
 
 ```sh
-gradle build-all        # every version; build-26.3 / build-26.2 for one
+gradle build-all        # every version; build-26.4 / build-26.3 / build-26.2 for one
 ```
 
 Drop the jar for your Minecraft version into `.minecraft/mods` next to BlackAddons.

@@ -1,6 +1,6 @@
 # BlackAddons
 
-A Fabric client modification for **Minecraft 26.3 and 26.2**, focused on Hypixel Skyblock
+A Fabric client modification for **Minecraft 26.4, 26.3 and 26.2**, focused on Hypixel Skyblock
 - dungeons, quality-of-life, HUD, cosmetics, and more - with a clean in-game
 ClickGUI and an extensible addon system.
 
@@ -40,7 +40,7 @@ elements into place with the HUD editor.
 
 ## Requirements & installation
 
-1. **Minecraft 26.3 or 26.2** with **[Fabric Loader](https://fabricmc.net/)** - take the jar built for your version.
+1. **Minecraft 26.4, 26.3 or 26.2** with **[Fabric Loader](https://fabricmc.net/)** - take the jar built for your version.
 2. **[Fabric API](https://modrinth.com/mod/fabric-api)** and
    **[Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)**.
 3. Download a BlackAddons jar from [Releases](https://gitlab.blackaddons.com/blackaddons/blackaddons-reimagined/-/releases)
@@ -57,7 +57,7 @@ gradle run-26.3-cheat     # launch the dev client, cheat addon loaded
 ```
 
 Jars are written to `mod/platform/<version>/build/libs/` (legit + cheat) and
-`addons/extras/<version>/build/libs/` (extras); every task exists for `26.3` and `26.2`.
+`addons/extras/<version>/build/libs/` (extras); every task exists for `26.4`, `26.3` and `26.2`.
 
 ## Addons
 

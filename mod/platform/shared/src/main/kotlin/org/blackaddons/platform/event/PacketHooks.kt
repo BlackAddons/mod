@@ -16,6 +16,7 @@ import org.blackaddons.api.event.chat.TitleEvent
 import org.blackaddons.api.event.network.PlayerPacketEvent
 import org.blackaddons.api.event.world.ContainerUpdateEvent
 import org.blackaddons.api.event.world.SoundPlayEvent
+import org.blackaddons.platform.compat.knocksPlayer
 import org.blackaddons.platform.impl.world.MinecraftItems
 
 /**
@@ -48,13 +49,17 @@ object PacketHooks {
     }
 
     @JvmStatic
-    fun motion(packet: ClientboundSetEntityMotionPacket) {
-        if (packet.id() == Minecraft.getInstance().player?.id) EventBus.post(PlayerPacketEvent.Knockback)
+    fun motion(packet: ClientboundSetEntityMotionPacket) = knockback(packet.id())
+
+    /** Entity [id] got a velocity push; only the player's own counts. */
+    @JvmStatic
+    fun knockback(id: Int) {
+        if (id == Minecraft.getInstance().player?.id) EventBus.post(PlayerPacketEvent.Knockback)
     }
 
     @JvmStatic
     fun explosion(packet: ClientboundExplodePacket) {
-        if (packet.playerKnockback().filter { it.lengthSqr() > 0.0 }.isPresent) EventBus.post(PlayerPacketEvent.Knockback)
+        if (packet.knocksPlayer()) EventBus.post(PlayerPacketEvent.Knockback)
     }
 
     @JvmStatic

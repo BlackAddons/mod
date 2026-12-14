@@ -97,7 +97,7 @@ object Cosmetic3dManager {
         val desired = HashMap<String, Pair<UUID, Cosmetic3dItem>>()
         if (connection != null) {
             for (info in connection.onlinePlayers) {
-                val uuid = info.profile.id ?: continue
+                val uuid = info.profile.id
                 for (item in Platform.cosmetics.itemsFor(uuid)) desired["$uuid/${item.id}"] = uuid to item
             }
         }

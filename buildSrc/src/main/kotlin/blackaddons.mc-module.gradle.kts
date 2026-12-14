@@ -26,7 +26,7 @@ version = prop("mod_version")
 group = (listOf(prop("maven_group")) + project.path.removePrefix(":").split(":").dropLast(1))
     .joinToString(".")
 
-// Minecraft 26.3 needs Java 25, the toolchain provisions one if it's missing.
+// Minecraft 26.4 needs Java 25, the toolchain provisions one if it's missing.
 val targetJavaVersion = 25
 
 java {

@@ -11,6 +11,8 @@ import org.blackaddons.api.gui.CapturedSlots
 import org.blackaddons.api.gui.OpenContainerHost
 import org.blackaddons.api.player.InventorySlots
 import org.blackaddons.platform.compat.currentScreen
+import org.blackaddons.platform.compat.hoveredSlot
+import org.blackaddons.platform.compat.syncSlotWidget
 import org.blackaddons.platform.impl.world.MinecraftItems
 import org.blackaddons.platform.mixin.gui.AbstractContainerScreenAccessor
 import org.blackaddons.platform.mixin.gui.SlotAccessor
@@ -42,7 +44,7 @@ abstract class AbstractOpenContainer : OpenContainerHost {
 
     override fun hoveredItemRaw(): String? {
         val screen = mc.currentScreen as? AbstractContainerScreen<*> ?: return null
-        val slot = (screen as AbstractContainerScreenAccessor).`blackaddons$getHoveredSlot`() ?: return null
+        val slot = screen.hoveredSlot() ?: return null
         return if (slot.hasItem()) MinecraftItems.serialize(slot.item) else null
     }
 
@@ -103,6 +105,7 @@ abstract class AbstractOpenContainer : OpenContainerHost {
         val a = slot as SlotAccessor
         a.`blackaddons$setX`(screenX - acc.`blackaddons$getLeftPos`())
         a.`blackaddons$setY`(screenY - acc.`blackaddons$getTopPos`())
+        (acc as AbstractContainerScreen<*>).syncSlotWidget(slot)
     }
 
     override fun parkChestSlot(index: Int) {
@@ -110,6 +113,7 @@ abstract class AbstractOpenContainer : OpenContainerHost {
         val a = slot as SlotAccessor
         a.`blackaddons$setX`(OFF_SCREEN)
         a.`blackaddons$setY`(OFF_SCREEN)
+        (mc.currentScreen as? AbstractContainerScreen<*>)?.syncSlotWidget(slot)
     }
 
     // Hopped: ends in Gui.setScreen(null), like MinecraftScreen.hide.

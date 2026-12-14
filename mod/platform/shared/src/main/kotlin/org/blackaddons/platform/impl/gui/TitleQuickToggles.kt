@@ -25,6 +25,7 @@ import org.blackaddons.core.config.BlackaddonsConfig
 import org.blackaddons.core.feature.FeatureManager
 import org.blackaddons.core.ui.screen.ClickGuiScreen
 import org.blackaddons.platform.compat.openScreen
+import org.blackaddons.platform.compat.shown
 import org.blackaddons.platform.event.impl.RenderScreenEvent
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -134,7 +135,7 @@ internal object TitleQuickToggles {
         val toggle = corner ?: return
         toggle.setSize(si(CELL), si(CELL))
         toggle.setPosition(screen.width - si(EDGE) - si(CELL), si(EDGE))
-        rows.forEach { it.widget.visible = open }
+        rows.forEach { it.widget.shown = open }
         if (!open) return
         val x = screen.width - si(EDGE) - si(cardWidth)
         var y = cardTop() + si(PAD) + captionHeight() + si(GAP)

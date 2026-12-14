@@ -6,13 +6,14 @@ import io.github.humbleui.types.RRect
 import io.github.humbleui.types.Rect
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import org.blackaddons.api.ui.theme.Glass
 import org.blackaddons.api.ui.theme.GlassCheck
 import org.blackaddons.api.util.color.fade
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.GUI_TEXTURED
+import org.blackaddons.platform.compat.registerImageTexture
+import org.blackaddons.platform.compat.releaseImageTexture
 import org.blackaddons.platform.util.modId
 import kotlin.math.ceil
 import kotlin.math.max
@@ -100,7 +101,7 @@ object BakedGlass {
         rescale()
         val px = size * bakedScale
         val id = if (key in squares) squares[key] else bakeSquare(px) { paint -> draw(paint, px) }.also { squares[key] = it }
-        if (id != null) g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, size, size, px, px, px, px, argb)
+        if (id != null) g.blit(GUI_TEXTURED, id, x, y, 0f, 0f, size, size, px, px, px, px, argb)
     }
 
     private inline fun bakeSquare(px: Int, draw: Canvas.(Paint) -> Unit): Identifier? {
@@ -125,7 +126,7 @@ object BakedGlass {
         val image = NativeImage(px, px, false)
         for (i in 0 until px * px) image.setPixelABGR(i % px, i / px, ((coverage[i].toInt() and 0xFF) shl 24) or 0xFFFFFF)
         val id = modId("glass/${nextId++}")
-        Minecraft.getInstance().textureManager.register(id, DynamicTexture({ "blackaddons-glass" }, image))
+        registerImageTexture(id, "blackaddons-glass", image)
         return id
     }
 
@@ -204,7 +205,7 @@ object BakedGlass {
             image.setPixelABGR(px, py, (a shl 24) or 0xFFFFFF)
         }
         val id = modId("glass/${nextId++}")
-        Minecraft.getInstance().textureManager.register(id, DynamicTexture({ "blackaddons-glass" }, image))
+        registerImageTexture(id, "blackaddons-glass", image)
         return Mask(radiusPx, borderPx, wholeW, wholeH, corner, cornerPx, shapeW, texW, shapeH, id)
     }
 
@@ -264,17 +265,17 @@ object BakedGlass {
         g: GuiGraphicsExtractor, id: Identifier, m: Mask,
         x: Int, y: Int, w: Int, h: Int, u: Float, v: Float, srcW: Int, srcH: Int, argb: Int,
     ) {
-        if (w > 0 && h > 0) g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, srcW, srcH, m.texW, m.texH, argb)
+        if (w > 0 && h > 0) g.blit(GUI_TEXTURED, id, x, y, u, v, w, h, srcW, srcH, m.texW, m.texH, argb)
     }
 
     private fun release(mask: Mask) {
-        mask.id?.let(Minecraft.getInstance().textureManager::release)
+        mask.id?.let(::releaseImageTexture)
     }
 
     private fun clear() {
         masks.forEach(::release)
         masks.clear()
-        for (id in squares.values) if (id != null) Minecraft.getInstance().textureManager.release(id)
+        for (id in squares.values) if (id != null) releaseImageTexture(id)
         squares.clear()
     }
 

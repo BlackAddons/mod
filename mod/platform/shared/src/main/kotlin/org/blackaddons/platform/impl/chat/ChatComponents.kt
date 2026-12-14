@@ -7,6 +7,7 @@ import net.minecraft.world.item.component.ResolvableProfile
 import org.blackaddons.api.chat.ChatClick
 import org.blackaddons.api.chat.ChatMessage
 import org.blackaddons.api.chat.ChatSpan
+import org.blackaddons.platform.compat.visitStyled
 import java.awt.Color
 import java.net.URI
 import java.util.Optional
@@ -38,7 +39,7 @@ internal fun ChatMessage.toComponent(): Component {
  */
 internal fun Component.toChatMessage(): ChatMessage {
     val spans = ArrayList<ChatSpan>()
-    visit({ style, text ->
+    visitStyled({ style, text ->
         spans += ChatSpan(
             text = text,
             color = style.color?.let { Color(it.value) },

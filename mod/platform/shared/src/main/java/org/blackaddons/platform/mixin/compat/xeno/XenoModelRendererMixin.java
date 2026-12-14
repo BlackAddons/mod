@@ -8,6 +8,7 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import org.blackaddons.platform.compat.McCompatKt;
 import org.blackaddons.platform.features.impl.visual.fme.FmeBlockRemapper;
 import org.blackaddons.platform.features.impl.visual.fme.FmeTextureRemapper;
 import org.spongepowered.asm.mixin.Final;
@@ -78,7 +79,15 @@ public abstract class XenoModelRendererMixin {
         return this.blackaddons$fmeTextureState == null ? quad : FmeTextureRemapper.retexture(quad, this.blackaddons$fmeTextureState);
     }
 
-    @Inject(method = "putQuadWithTint", at = @At("HEAD"), remap = false)
+    /* Right before output: Xeno for 26.4 resets the quad color at the top of the method. */
+    @Inject(
+        method = "putQuadWithTint",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V"
+        ),
+        remap = false
+    )
     private void blackaddons$applyFmeTint(
         BlockQuadOutput output,
         float x,
@@ -99,8 +108,6 @@ public abstract class XenoModelRendererMixin {
         if ((tint & 0xFFFFFF) == 0xFFFFFF) {
             return;
         }
-        for (int vertex = 0; vertex < 4; vertex++) {
-            this.quadInstance.setColor(vertex, FmeBlockRemapper.multiplyTint(this.quadInstance.getColor(vertex), tint));
-        }
+        McCompatKt.multiplyTint(this.quadInstance, tint);
     }
 }

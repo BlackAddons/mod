@@ -5,6 +5,7 @@ import net.minecraft.network.chat.ComponentContents
 import net.minecraft.network.chat.contents.KeybindContents
 import net.minecraft.network.chat.contents.TranslatableContents
 import org.blackaddons.core.features.impl.client.ModlistHider
+import org.blackaddons.platform.compat.visitPlain
 import org.blackaddons.platform.mixin.sanitizer.LanguageAccessor
 import java.util.Optional
 
@@ -50,10 +51,10 @@ object ComponentSanitizer {
                     (contents.args[index] as? Component)?.let { extractSanitizedString(it, source) }
                         ?: contents.args[index]
                 }
-                return TranslatableContents(contents.key, contents.fallback, sanitizedArgs).visit { Optional.of(it) }
+                return TranslatableContents(contents.key, contents.fallback, sanitizedArgs).visitPlain { Optional.of(it) }
             }
         }
-        return contents.visit { Optional.of(it) }
+        return contents.visitPlain { Optional.of(it) }
     }
 
     private fun canTranslate(key: String): Boolean {

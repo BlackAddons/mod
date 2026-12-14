@@ -252,6 +252,8 @@ internal class StorageTileList(private val onOpen: (StorageRef) -> Unit) {
 
     /** A tile opens its page, right-click on a header renames it. */
     fun mouseClicked(mouse: MouseButtonInput): Boolean {
+        // Tiles scrolled out of the list are clipped, not gone: swallow clicks there.
+        if (mouse.y < top || mouse.y >= bottom) return true
         for (tile in tiles) {
             if (mouse.x < tile.x || mouse.x > tile.x + tile.w) continue
             val ty = tile.y - scrollY
@@ -269,7 +271,7 @@ internal class StorageTileList(private val onOpen: (StorageRef) -> Unit) {
                  * reopened the menu since the last render.
                  */
                 layoutLivePage(1, tile.cols, tile.x, gy, StorageTheme.SLOT)
-                return mouse.y < top || mouse.y > bottom // only within the visible list
+                return false
             }
             onOpen(tile.ref)
             return true

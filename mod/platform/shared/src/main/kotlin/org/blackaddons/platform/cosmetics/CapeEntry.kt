@@ -1,10 +1,12 @@
 package org.blackaddons.platform.cosmetics
 
 import com.mojang.blaze3d.platform.NativeImage
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.resources.Identifier
 import org.blackaddons.core.log.Log
+import org.blackaddons.platform.compat.imageTexturePixels
+import org.blackaddons.platform.compat.registerImageTexture
+import org.blackaddons.platform.compat.releaseImageTexture
+import org.blackaddons.platform.compat.updateImageTexture
 import org.blackaddons.platform.util.modId
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -30,15 +32,14 @@ internal abstract class CapeEntry {
     abstract fun releaseTextures()
 }
 
-internal class Variant(val id: Identifier, val texture: DynamicTexture)
+internal class Variant(val id: Identifier)
 
 /** Client thread. */
 internal fun registerVariant(base: String, rotated: Boolean, image: NativeImage): Variant {
     val suffix = if (rotated) "rotated" else "upright"
     val id = modId("capes/$base/$suffix")
-    val texture = DynamicTexture({ "blackaddons-cape" }, image)
-    Minecraft.getInstance().textureManager.register(id, texture)
-    return Variant(id, texture)
+    registerImageTexture(id, "blackaddons-cape", image)
+    return Variant(id)
 }
 
 /** A PNG, or a single-frame GIF. */
@@ -51,7 +52,7 @@ internal class StillCape(private val base: String, image: NativeImage) : CapeEnt
         lastUsed = TimeSource.Monotonic.markNow()
         if (!rotated || rotationFailed) return normal.id
         val variant = this.rotated ?: try {
-            registerVariant(base, rotated = true, image = CapeImages.rotate(normal.texture.pixels))
+            registerVariant(base, rotated = true, image = CapeImages.rotate(imageTexturePixels(normal.id)))
                 .also { this.rotated = it }
         } catch (t: Throwable) {
             // Fall back to unrotated instead of retrying every frame.
@@ -63,9 +64,8 @@ internal class StillCape(private val base: String, image: NativeImage) : CapeEnt
     }
 
     override fun releaseTextures() {
-        val textures = Minecraft.getInstance().textureManager
-        textures.release(normal.id)
-        rotated?.let { textures.release(it.id) }
+        releaseImageTexture(normal.id)
+        rotated?.let { releaseImageTexture(it.id) }
     }
 }
 
@@ -125,7 +125,7 @@ internal class AnimatedCape(
     }
 
     /**
-     * [DynamicTexture.setPixels] takes ownership and closes the replaced image, so every image either goes to one
+     * [updateImageTexture] takes ownership and closes the replaced image, so every image either goes to one
      * texture or gets closed. Otherwise a 20 fps cape leaks a frame per frame.
      */
     private fun show(frame: Frame) {
@@ -144,15 +144,13 @@ internal class AnimatedCape(
     private fun fill(variant: Variant?, image: NativeImage?, rotated: Boolean): Variant? {
         if (image == null) return variant
         if (variant == null) return registerVariant(base, rotated, image)
-        variant.texture.pixels = image
-        variant.texture.upload()
+        updateImageTexture(variant.id, image)
         return variant
     }
 
     override fun releaseTextures() {
-        val textures = Minecraft.getInstance().textureManager
-        normal?.let { textures.release(it.id) }
-        rotated?.let { textures.release(it.id) }
+        normal?.let { releaseImageTexture(it.id) }
+        rotated?.let { releaseImageTexture(it.id) }
         normal = null
         rotated = null
     }

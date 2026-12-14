@@ -1,7 +1,6 @@
 package org.blackaddons.platform.mixin.gui;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LogoRenderer;
@@ -17,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TitleScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
-    private void blackaddons$arrange(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void blackaddons$arrange(CallbackInfo ci) {
         TitleMenu.arrange((TitleScreen) (Object) this);
     }
 
@@ -43,14 +42,6 @@ public abstract class TitleScreenMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V")
     )
     private boolean blackaddons$versionLine(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color) {
-        return TitleMenu.showVanillaExtras();
-    }
-
-    @WrapWithCondition(
-            method = "extractRenderState",
-            at = @At(value = "INVOKE", target = "Lcom/mojang/realmsclient/gui/screens/RealmsNotificationsScreen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V")
-    )
-    private boolean blackaddons$realmsBadges(RealmsNotificationsScreen realms, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         return TitleMenu.showVanillaExtras();
     }
 }

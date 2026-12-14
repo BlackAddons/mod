@@ -3,9 +3,7 @@ package org.blackaddons.platform.mixin.gui;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.network.chat.Component;
 import org.blackaddons.api.event.EventBus;
@@ -55,7 +53,7 @@ public abstract class HudMixin {
     }
 
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-    private void blackaddons$extractEffects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void blackaddons$extractEffects(CallbackInfo ci) {
         StatusEffectsRenderEvent event = new StatusEffectsRenderEvent(StatusEffectTarget.HUD, false);
         EventBus.INSTANCE.post(event);
         if (event.getCancelled()) {

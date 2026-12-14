@@ -21,12 +21,15 @@ rootProject.name = "blackaddons"
 include("api")
 
 include("mod:core")
+include("mod:platform:26.4")
 include("mod:platform:26.3")
 include("mod:platform:26.2")
 
 include("addons:cheat:core")
+include("addons:cheat:26.4")
 include("addons:cheat:26.3")
 include("addons:cheat:26.2")
 include("addons:extras:core")
+include("addons:extras:26.4")
 include("addons:extras:26.3")
 include("addons:extras:26.2")

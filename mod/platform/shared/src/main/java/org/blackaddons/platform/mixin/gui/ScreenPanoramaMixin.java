@@ -1,5 +1,6 @@
 package org.blackaddons.platform.mixin.gui;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.blackaddons.platform.impl.gui.MenuBackgrounds;
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScreenPanoramaMixin {
 
     @Inject(method = "extractPanorama", at = @At("HEAD"), cancellable = true)
-    private void blackaddons$replacePanorama(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo ci) {
+    private void blackaddons$replacePanorama(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
         if (MenuBackgrounds.replace(graphics)) ci.cancel();
     }
 }

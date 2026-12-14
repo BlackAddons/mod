@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.world.level.block.state.BlockState;
 import org.blackaddons.platform.features.impl.visual.fme.FmeBlockRemapper;
+import org.blackaddons.platform.features.impl.visual.fme.FmeIndigoQuads;
 import org.blackaddons.platform.features.impl.visual.fme.FmeTextureRemapper;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "net.fabricmc.fabric.impl.client.indigo.renderer.render.AltModelBlockRendererImpl", remap = false)
-public abstract class IndigoBlockRendererMixin {
+public abstract class IndigoBlockRendererMixin implements FmeIndigoQuads {
     @Shadow(remap = false) @Final private BlockPos.MutableBlockPos scratchPos;
     @Shadow(remap = false) private BlockState blockState;
     @Unique private int blackaddons$fmeTint = 0xFFFFFF;
@@ -67,6 +68,11 @@ public abstract class IndigoBlockRendererMixin {
             remap = false
     )
     private void blackaddons$retextureFmeQuad(MutableQuadView quad, CallbackInfoReturnable<Boolean> cir) {
+        this.blackaddons$retexture(quad);
+    }
+
+    @Override
+    public void blackaddons$retexture(MutableQuadView quad) {
         this.blackaddons$textureTint = 0xFFFFFF;
         if (this.blackaddons$fmeTextureState != null) {
             /*
@@ -111,5 +117,11 @@ public abstract class IndigoBlockRendererMixin {
         if ((tint & 0xFFFFFF) != 0xFFFFFF) {
             quad.multiplyColor(0xFF000000 | tint);
         }
+    }
+
+    @Override
+    public int blackaddons$tint(int color) {
+        int tint = FmeBlockRemapper.multiplyTint(this.blackaddons$fmeTint, this.blackaddons$textureTint);
+        return (tint & 0xFFFFFF) == 0xFFFFFF ? color : FmeBlockRemapper.multiplyTint(color, tint);
     }
 }
