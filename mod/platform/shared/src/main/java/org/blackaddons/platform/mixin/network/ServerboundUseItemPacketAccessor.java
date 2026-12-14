@@ -17,7 +17,7 @@ public interface ServerboundUseItemPacketAccessor {
     @Accessor("xRot")
     void blackaddons$setPitch(float pitch);
 
-    // 26.2 names the getter getHand(), 26.3 hand(); the field is "hand" in both.
+    /** 26.2 names the getter getHand(), 26.3 hand(). The field is "hand" in both. */
     @Accessor("hand")
     InteractionHand blackaddons$getHand();
 }

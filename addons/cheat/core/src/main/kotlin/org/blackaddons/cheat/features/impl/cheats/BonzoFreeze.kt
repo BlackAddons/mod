@@ -55,7 +55,7 @@ internal fun isBonzoStaff(item: ItemInfo?): Boolean =
  * The freeze's timing. A click waits [onUse]'s delay, then freezes until the next launch (any knockback counts),
  * a teleport, the timeout or [MAX_TICKS]. A launch during the delay cancels it. Client thread only.
  */
-internal class BonzoFreezeTimer(private val freeze: () -> Lease?) {
+internal class BonzoFreezeTimer(private val freeze: () -> Lease) {
     private var lease: Lease? = null
     private var remaining = 0
     private var holding = false

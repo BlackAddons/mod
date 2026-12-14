@@ -729,15 +729,15 @@
     },
     "bonzofreeze": {
       "name": "Bonzo Freeze",
-      "desc": "Stops you in place after you use Bonzo's Staff until its launch lands, so every launch starts from the spot you clicked.",
+      "desc": "Останавливает вас на месте после использования Bonzo's Staff, пока не придёт отброс, чтобы каждый отброс начинался с точки клика.",
       "setting": {
         "delay": {
-          "name": "Delay",
-          "desc": "Ticks you keep moving after the click before the freeze starts."
+          "name": "Задержка",
+          "desc": "Сколько тиков вы ещё двигаетесь после клика, прежде чем начнётся заморозка."
         },
         "timeout": {
-          "name": "Timeout",
-          "desc": "Lets go if no launch arrives in this time. Raise it on high ping."
+          "name": "Тайм-аут",
+          "desc": "Отпускает, если отброс не пришёл за это время. Увеличьте при высоком пинге."
         }
       }
     },

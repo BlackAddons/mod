@@ -6,9 +6,9 @@ import org.blackaddons.core.log.Log
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The policy behind [MovementHost.drive], [MovementHost.hold] and [MovementHost.freeze]. Drives aren't exclusive leases: they all stay live,
- * and the strongest one that steers this tick wins, so a preempted drive doesn't have to ask again. Requests come from
- * any thread, while [apply] and [tick] run on the client thread.
+ * The policy behind [MovementHost.drive], [MovementHost.hold] and [MovementHost.freeze]. Drives aren't exclusive
+ * leases: they all stay live, and the strongest one that steers this tick wins, so a preempted drive doesn't have to ask
+ * again. Requests come from any thread, while [apply] and [tick] run on the client thread.
  */
 class MovementControl {
 

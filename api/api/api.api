@@ -3484,7 +3484,7 @@ public final class org/blackaddons/api/player/MoveKey : java/lang/Enum {
 public abstract interface class org/blackaddons/api/player/MovementHost {
 	public abstract fun drive (Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;)Lorg/blackaddons/api/player/Lease;
 	public static synthetic fun drive$default (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/player/Lease;
-	public fun freeze (Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
+	public abstract fun freeze (Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
 	public abstract fun getAirDragModifier ()F
 	public fun getBlockSpeedFactor ()F
 	public abstract fun getFrictionModifier ()F
@@ -3515,7 +3515,6 @@ public abstract interface class org/blackaddons/api/player/MovementHost {
 
 public final class org/blackaddons/api/player/MovementHost$DefaultImpls {
 	public static synthetic fun drive$default (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/player/Lease;
-	public static fun freeze (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
 	public static fun getBlockSpeedFactor (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getServerPitch (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getServerYaw (Lorg/blackaddons/api/player/MovementHost;)F
