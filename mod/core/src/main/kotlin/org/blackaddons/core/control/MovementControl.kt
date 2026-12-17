@@ -22,6 +22,10 @@ class MovementControl {
 
     val isFrozen: Boolean get() = freezes.isHeld(Unit)
 
+    @Volatile
+    var isDriving: Boolean = false
+        private set
+
     fun drive(owner: Any, priority: DrivePriority, steer: () -> Set<MoveKey>?): Lease {
         val drive = Drive(owner, priority, steer)
         synchronized(drives) {
@@ -37,7 +41,9 @@ class MovementControl {
     fun freeze(owner: Any): Lease = freezes.hold(Unit, owner)
 
     fun apply(input: MovementInputEvent) {
-        drives.firstNotNullOfOrNull { it.steerOrNull() }?.let(input::press)
+        val steered = drives.firstNotNullOfOrNull { it.steerOrNull() }
+        isDriving = steered != null
+        steered?.let(input::press)
         for (key in MoveKey.entries) if (holds.isHeld(key)) input.press(key)
     }
 
@@ -49,6 +55,7 @@ class MovementControl {
 
     // A drive decides each tick whether it steers, so only holds (like the sneak for one click) end with the world.
     fun onWorldChange() {
+        isDriving = false
         holds.clear()
         freezes.clear()
     }

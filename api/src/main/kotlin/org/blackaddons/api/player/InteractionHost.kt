@@ -64,6 +64,9 @@ interface InteractionHost {
     /** Holds [button] while any lease is held; once the last lets go it falls back to the physical key. Thread-safe. */
     fun hold(button: MouseButton, owner: Any): Lease
 
+    /** True while any feature holds [button] via [hold]. */
+    fun isHeld(button: MouseButton): Boolean = false
+
     /**
      * Presses keyboard key [name] (`key.keyboard.f5` or `f5`) until the lease is released; everything sees
      * it, our keybinds as a `synthetic` [org.blackaddons.api.event.input.KeyInputEvent]. Null if not a

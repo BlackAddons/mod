@@ -77,6 +77,12 @@ interface MovementHost {
     /** The physical key bound to [key] is down, read even while a screen keeps it from the game. */
     fun isKeyDown(key: MoveKey): Boolean
 
+    /** Effective movement keys from the latest input tick (player input, listeners, [drive]s, [hold]s, synthetic keys). */
+    val activeKeys: Set<MoveKey> get() = emptySet()
+
+    /** True while a [drive] is actively steering the player instead of raw physical keys. */
+    val isDriven: Boolean get() = false
+
     /** The server last heard no movement keys, sneak or sprint, so a click or close now counts as standing still. */
     val isStillForServer: Boolean
 

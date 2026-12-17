@@ -363,6 +363,57 @@
         }
       }
     },
+    "keystrokes": {
+      "name": "Keystrokes",
+      "desc": "Superposición de cristal con teclas, CPS y radar del ratón.",
+      "setting": {
+        "shift_sprint_row": {
+          "name": "Fila de Shift y esprintar",
+          "desc": "Mostrar las teclas SHIFT y CTRL debajo del espacio."
+        },
+        "mouse_cps_row": {
+          "name": "Fila de ratón y CPS",
+          "desc": "Mostrar los contadores de CPS de LMB/RMB y el radar del ratón."
+        },
+        "press_animation": {
+          "name": "Animación de pulsación",
+          "desc": "Transición suave del brillo de cristal al pulsar y soltar teclas."
+        },
+        "text_shadow": {
+          "name": "Sombra del texto",
+          "desc": "Dibujar una sombra detrás de las etiquetas y el punto del ratón."
+        },
+        "palette": {
+          "name": "Paleta",
+          "desc": [
+            "Predeterminada = los colores de BlackAddons.",
+            "Tema = sigue el acento y fondo de tu tema de interfaz.",
+            "Personalizada = tus propios colores abajo."
+          ],
+          "option": {
+            "default": "Predeterminada",
+            "theme": "Tema",
+            "custom": "Personalizada"
+          }
+        },
+        "background": {
+          "name": "Fondo",
+          "desc": "Relleno de cristal translúcido de cada tecla."
+        },
+        "border": {
+          "name": "Borde",
+          "desc": "Contorno de 1px en reposo alrededor de cada tecla."
+        },
+        "accent": {
+          "name": "Acento",
+          "desc": "Brillo de cristal, borde activo, indicador y color del punto del ratón."
+        },
+        "text": {
+          "name": "Texto",
+          "desc": "Color de las etiquetas de las teclas."
+        }
+      }
+    },
     "fontsettings": {
       "name": "Fuentes",
       "desc": "Fuentes para el texto de Minecraft, el HUD de BlackAddons y el texto dibujado en el mundo.",

@@ -30,6 +30,7 @@ import org.blackaddons.platform.mixin.input.KeyMappingAccessor
 import org.blackaddons.platform.mixin.network.ServerboundMovePlayerPacketAccessor
 import org.blackaddons.platform.mixin.network.ServerboundUseItemPacketAccessor
 import org.blackaddons.platform.util.onClient
+import java.util.EnumSet
 
 object MinecraftMovement : MovementHost, Installable {
     private data class SilentRotation(val yaw: Float, val pitch: Float)
@@ -49,6 +50,9 @@ object MinecraftMovement : MovementHost, Installable {
     private var earlyInput: Input? = null
 
     private var frozenVelocity: Vec3? = null
+
+    @Volatile
+    private var lastActiveKeys: Set<MoveKey> = emptySet()
 
     private val control = MovementControl()
 
@@ -71,7 +75,10 @@ object MinecraftMovement : MovementHost, Installable {
             rewriteRotation(event)
         }.register()
         EventListener(ClientTickEvent.Pre::class.java, EventPriority.HIGHEST) { control.tick() }.register()
-        EventListener(WorldChangeEvent::class.java, EventPriority.NORMAL) { control.onWorldChange() }.register()
+        EventListener(WorldChangeEvent::class.java, EventPriority.NORMAL) {
+            control.onWorldChange()
+            lastActiveKeys = emptySet()
+        }.register()
         EventListener(PlayerPacketEvent.Knockback::class.java, EventPriority.HIGHEST) {
             if (frozenVelocity != null) frozenVelocity = player?.deltaMovement
         }.register()
@@ -99,7 +106,10 @@ object MinecraftMovement : MovementHost, Installable {
     }
 
     /** Called from `KeyboardInputMixin`, after the event's listeners have seen the player's own keys. */
-    fun applyDrives(input: MovementInputEvent) = control.apply(input)
+    fun applyDrives(input: MovementInputEvent) {
+        control.apply(input)
+        lastActiveKeys = input.pressed
+    }
 
     // Only MinecraftRotation's aims write the silent slot.
 
@@ -227,6 +237,10 @@ object MinecraftMovement : MovementHost, Installable {
         return !mapping.isUnbound && NativeKeys.isDown((mapping as KeyMappingAccessor).`blackaddons$getBoundKey`())
     }
 
+    override val activeKeys: Set<MoveKey> get() = lastActiveKeys
+
+    override val isDriven: Boolean get() = control.isDriving
+
     override val isStillForServer: Boolean
         get() {
             val p = player ?: return true
@@ -257,7 +271,20 @@ object MinecraftMovement : MovementHost, Installable {
     }
 
     @JvmStatic
-    fun takeEarlyInput(): Input? = earlyInput.also { earlyInput = null }
+    fun takeEarlyInput(): Input? = earlyInput.also {
+        earlyInput = null
+        if (it != null) lastActiveKeys = it.toMoveKeys()
+    }
+
+    private fun Input.toMoveKeys(): Set<MoveKey> = EnumSet.noneOf(MoveKey::class.java).apply {
+        if (forward()) add(MoveKey.FORWARD)
+        if (backward()) add(MoveKey.BACKWARD)
+        if (left()) add(MoveKey.LEFT)
+        if (right()) add(MoveKey.RIGHT)
+        if (jump()) add(MoveKey.JUMP)
+        if (shift()) add(MoveKey.SNEAK)
+        if (sprint()) add(MoveKey.SPRINT)
+    }
 
     private fun rewriteRotation(event: PacketEvent.C2S.Pre) {
         val rotation = silentRotation ?: return

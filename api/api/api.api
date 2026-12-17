@@ -1289,6 +1289,11 @@ public final class org/blackaddons/api/event/input/MovementInputEvent : org/blac
 	public final fun setSprint (Z)V
 }
 
+public final class org/blackaddons/api/event/input/SyntheticClickEvent : org/blackaddons/api/event/Event {
+	public fun <init> (Lorg/blackaddons/api/player/MouseButton;)V
+	public final fun getButton ()Lorg/blackaddons/api/player/MouseButton;
+}
+
 public abstract interface class org/blackaddons/api/event/input/WithModifiers {
 	public fun getAlt ()Z
 	public fun getCtrl ()Z
@@ -3408,6 +3413,7 @@ public abstract interface class org/blackaddons/api/player/InteractionHost {
 	public fun getSentTargetBlock ()Lorg/blackaddons/api/world/BlockPos3;
 	public fun getSettleBeforeClicks ()Z
 	public abstract fun hold (Lorg/blackaddons/api/player/MouseButton;Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
+	public fun isHeld (Lorg/blackaddons/api/player/MouseButton;)Z
 	public fun leftClick ()Lorg/blackaddons/api/player/ClickRequest;
 	public fun pressKey (Ljava/lang/String;)Lorg/blackaddons/api/player/Lease;
 	public fun rightClick ()Lorg/blackaddons/api/player/ClickRequest;
@@ -3425,6 +3431,7 @@ public final class org/blackaddons/api/player/InteractionHost$DefaultImpls {
 	public static fun getCrosshairEntityId (Lorg/blackaddons/api/player/InteractionHost;)Ljava/util/UUID;
 	public static fun getSentTargetBlock (Lorg/blackaddons/api/player/InteractionHost;)Lorg/blackaddons/api/world/BlockPos3;
 	public static fun getSettleBeforeClicks (Lorg/blackaddons/api/player/InteractionHost;)Z
+	public static fun isHeld (Lorg/blackaddons/api/player/InteractionHost;Lorg/blackaddons/api/player/MouseButton;)Z
 	public static fun leftClick (Lorg/blackaddons/api/player/InteractionHost;)Lorg/blackaddons/api/player/ClickRequest;
 	public static fun pressKey (Lorg/blackaddons/api/player/InteractionHost;Ljava/lang/String;)Lorg/blackaddons/api/player/Lease;
 	public static fun rightClick (Lorg/blackaddons/api/player/InteractionHost;)Lorg/blackaddons/api/player/ClickRequest;
@@ -3485,6 +3492,7 @@ public abstract interface class org/blackaddons/api/player/MovementHost {
 	public abstract fun drive (Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;)Lorg/blackaddons/api/player/Lease;
 	public static synthetic fun drive$default (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/player/Lease;
 	public abstract fun freeze (Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
+	public fun getActiveKeys ()Ljava/util/Set;
 	public abstract fun getAirDragModifier ()F
 	public fun getBlockSpeedFactor ()F
 	public abstract fun getFrictionModifier ()F
@@ -3500,6 +3508,7 @@ public abstract interface class org/blackaddons/api/player/MovementHost {
 	public abstract fun hold (Lorg/blackaddons/api/player/MoveKey;Ljava/lang/Object;)Lorg/blackaddons/api/player/Lease;
 	public abstract fun isClimbing ()Z
 	public abstract fun isCrouching ()Z
+	public fun isDriven ()Z
 	public abstract fun isFallFlying ()Z
 	public abstract fun isInFluid ()Z
 	public abstract fun isItemUseChangingSpeed ()Z
@@ -3515,10 +3524,12 @@ public abstract interface class org/blackaddons/api/player/MovementHost {
 
 public final class org/blackaddons/api/player/MovementHost$DefaultImpls {
 	public static synthetic fun drive$default (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/player/Lease;
+	public static fun getActiveKeys (Lorg/blackaddons/api/player/MovementHost;)Ljava/util/Set;
 	public static fun getBlockSpeedFactor (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getServerPitch (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getServerYaw (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getSilentPitch (Lorg/blackaddons/api/player/MovementHost;)Ljava/lang/Float;
+	public static fun isDriven (Lorg/blackaddons/api/player/MovementHost;)Z
 	public static fun setSprintBlocked (Lorg/blackaddons/api/player/MovementHost;Z)V
 	public static fun sneakNow (Lorg/blackaddons/api/player/MovementHost;)V
 }

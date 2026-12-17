@@ -17,6 +17,7 @@ import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.storage.TagValueOutput
 import net.minecraft.world.phys.*
 import org.blackaddons.api.event.*
+import org.blackaddons.api.event.input.SyntheticClickEvent
 import org.blackaddons.api.event.world.BlockInteractEvent
 import org.blackaddons.api.player.*
 import org.blackaddons.api.world.BlockPos3
@@ -205,7 +206,13 @@ object MinecraftInteraction : InteractionHost, Installable {
     fun sendQueued() = clicks.drain { action ->
         sending = true
         try {
-            send(action).also { if (it == ClientActionResult.SENT && settleBeforeClicks) MinecraftRotation.holdThroughTick() }
+            send(action).also { result ->
+                if (result == ClientActionResult.SENT) {
+                    if (settleBeforeClicks) MinecraftRotation.holdThroughTick()
+                    val button = if (action == ClientAction.Attack) MouseButton.ATTACK else MouseButton.USE
+                    EventBus.post(SyntheticClickEvent(button))
+                }
+            }
         } finally {
             sending = false
         }
@@ -213,21 +220,29 @@ object MinecraftInteraction : InteractionHost, Installable {
 
     override fun hold(button: MouseButton, owner: Any): Lease = holds.hold(button, owner)
 
+    override fun isHeld(button: MouseButton): Boolean = holds.isHeld(button)
+
     override fun pressKey(name: String): Lease? = SyntheticKeys.press(name)
 
     private fun applyHold(button: MouseButton, held: Boolean) = onClient {
         when (button) {
-            MouseButton.USE -> hold(mc.options.keyUse, held)
+            MouseButton.USE -> {
+                val key = mc.options.keyUse
+                val acc = key as KeyMappingAccessor
+                val freshPress = held && !key.isDown && !isPhysicalKeyDown(acc.`blackaddons$getBoundKey`())
+                hold(key, held)
+                if (freshPress) EventBus.post(SyntheticClickEvent(MouseButton.USE))
+            }
             MouseButton.ATTACK -> {
                 val key = mc.options.keyAttack
                 val acc = key as KeyMappingAccessor
                 // A hold from nothing counts as a press, so the first swing lands now.
-                if (held && !key.isDown && !isPhysicalKeyDown(acc.`blackaddons$getBoundKey`()) &&
-                    acc.`blackaddons$getClickCount`() == 0
-                ) {
+                val freshPress = held && !key.isDown && !isPhysicalKeyDown(acc.`blackaddons$getBoundKey`())
+                if (freshPress && acc.`blackaddons$getClickCount`() == 0) {
                     acc.`blackaddons$setClickCount`(1)
                 }
                 hold(key, held)
+                if (freshPress) EventBus.post(SyntheticClickEvent(MouseButton.ATTACK))
             }
         }
     }

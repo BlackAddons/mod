@@ -363,6 +363,57 @@
         }
       }
     },
+    "keystrokes": {
+      "name": "Keystrokes",
+      "desc": "Glass keystrokes overlay with CPS and mouse radar.",
+      "setting": {
+        "shift_sprint_row": {
+          "name": "Shift & Sprint Row",
+          "desc": "Show SHIFT and CTRL keys below Space."
+        },
+        "mouse_cps_row": {
+          "name": "Mouse & CPS Row",
+          "desc": "Show LMB/RMB CPS counters and the mouse radar."
+        },
+        "press_animation": {
+          "name": "Press Animation",
+          "desc": "Smoothly transition glass highlights on press and release."
+        },
+        "text_shadow": {
+          "name": "Text Shadow",
+          "desc": "Draw a drop shadow behind key labels and the mouse dot."
+        },
+        "palette": {
+          "name": "Palette",
+          "desc": [
+            "Default = the BlackAddons colors.",
+            "Theme = follows your UI theme's accent and background.",
+            "Custom = your own colors below."
+          ],
+          "option": {
+            "default": "Default",
+            "theme": "Theme",
+            "custom": "Custom"
+          }
+        },
+        "background": {
+          "name": "Background",
+          "desc": "Translucent glass fill of each key."
+        },
+        "border": {
+          "name": "Border",
+          "desc": "Idle 1px outline around each glass key."
+        },
+        "accent": {
+          "name": "Accent",
+          "desc": "Glass wash, active border, indicator pill and mouse dot color."
+        },
+        "text": {
+          "name": "Text",
+          "desc": "Key label color."
+        }
+      }
+    },
     "fontsettings": {
       "name": "Fonts",
       "desc": "Fonts for Minecraft's own text, the BlackAddons HUD and text drawn in the world.",

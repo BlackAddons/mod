@@ -11,6 +11,7 @@ import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.util.FrameClock
 import org.blackaddons.api.util.expSmoothing
 import org.blackaddons.core.theme.NebulaPalette
+import org.blackaddons.core.theme.PaletteMode
 import org.blackaddons.core.theme.ThemedPalette
 import java.awt.Color
 import kotlin.math.*
@@ -25,7 +26,6 @@ object MenuBackground : Feature(
 ) {
     override val section = Categories.Client.Menu
 
-    private const val COLORS = "Colors"
     private const val VANILLA_FPS = "60 FPS (Vanilla)"
     private const val UNLIMITED = "Unlimited"
     private const val VSYNC = "VSync"
@@ -39,15 +39,15 @@ object MenuBackground : Feature(
         .withDescription("Nebula = drifting streaks.\nFlow = the slow clouds from the BlackAddons website.\nGrid = a grid lit by drifting points.\nRidges = stacked wave lines.\nLandscape = a flight over hills toward a setting sun.\nRidges and Landscape are heavy on weaker graphics cards.")
     private val menuFps by mode("Menu FPS", default = UNLIMITED, modes = listOf(VANILLA_FPS, UNLIMITED, VSYNC))
         .withDescription("Frame rate of menus without a world.\n60 FPS = vanilla's cap.\nVSync = your monitor's refresh rate.\nAnimated backgrounds use more GPU the faster they run.")
-    private val palette by mode("Palette", default = "Default", modes = listOf("Default", "Theme", "Custom"))
+    private val palette by mode("Palette", default = PaletteMode.DEFAULT.label, modes = PaletteMode.labels)
         .withDescription("Default = the BlackAddons colors.\nTheme = follows your UI theme's accent and background.\nCustom = your own colors below.")
-        .group(COLORS)
-    private val customTop by color("Background Top", NebulaPalette.NEBULA.top, allowAlpha = false).group(COLORS).showIf(::isCustom)
-    private val customBottom by color("Background Bottom", NebulaPalette.NEBULA.bottom, allowAlpha = false).group(COLORS).showIf(::isCustom)
-    private val customDeep by color("Color 1", NebulaPalette.NEBULA.deep, allowAlpha = false).group(COLORS).showIf(::isCustom)
-    private val customMain by color("Color 2", NebulaPalette.NEBULA.main, allowAlpha = false).group(COLORS).showIf(::isCustom)
-    private val customHot by color("Color 3", NebulaPalette.NEBULA.hot, allowAlpha = false).group(COLORS).showIf(::isCustom)
-    private val customPlum by color("Color 4", NebulaPalette.NEBULA.plum, allowAlpha = false).group(COLORS).showIf(::isCustom)
+        .group(PaletteMode.GROUP)
+    private val customTop by color("Background Top", NebulaPalette.NEBULA.top, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
+    private val customBottom by color("Background Bottom", NebulaPalette.NEBULA.bottom, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
+    private val customDeep by color("Color 1", NebulaPalette.NEBULA.deep, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
+    private val customMain by color("Color 2", NebulaPalette.NEBULA.main, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
+    private val customHot by color("Color 3", NebulaPalette.NEBULA.hot, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
+    private val customPlum by color("Color 4", NebulaPalette.NEBULA.plum, allowAlpha = false).group(PaletteMode.GROUP).showIf(::isCustom)
 
     private val brightness by number("Brightness", 90.0, 0.0, 150.0, 5.0, unit = "%")
         .withDescription("Background brightness.")
@@ -74,7 +74,7 @@ object MenuBackground : Feature(
         .group(MOTION)
         .showIf { animate.value }
 
-    private fun isCustom() = palette.value == "Custom"
+    private fun isCustom() = PaletteMode.of(palette.value) == PaletteMode.CUSTOM
 
     private fun hasStars() = pattern.value in STARRY_PATTERNS
 
@@ -187,12 +187,12 @@ object MenuBackground : Feature(
         if (darken.value > 0) Render.rect(0, 0, w, h, Color.BLACK.withAlpha((darken.value / 100).toFloat()))
     }
 
-    private fun currentPalette(flow: Boolean): NebulaPalette = when (palette.value) {
-        "Theme" -> if (flow) themedFlow.current() else themedNebula.current()
-        "Custom" -> NebulaPalette(
+    private fun currentPalette(flow: Boolean): NebulaPalette = when (PaletteMode.of(palette.value)) {
+        PaletteMode.THEME -> if (flow) themedFlow.current() else themedNebula.current()
+        PaletteMode.CUSTOM -> NebulaPalette(
             customTop.value, customBottom.value, customDeep.value, customMain.value, customHot.value, customPlum.value,
         )
-        else -> if (flow) NebulaPalette.FLOW else NebulaPalette.NEBULA
+        PaletteMode.DEFAULT -> if (flow) NebulaPalette.FLOW else NebulaPalette.NEBULA
     }
 
     private val shaders = HashMap<String, String>()
