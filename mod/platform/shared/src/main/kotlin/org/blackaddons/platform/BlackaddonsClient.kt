@@ -43,6 +43,7 @@ import org.blackaddons.core.gamedata.SkyblockAreas
 import org.blackaddons.core.hypixel.CoreParty
 import org.blackaddons.core.interaction.FishingTracker
 import org.blackaddons.core.log.Log
+import org.blackaddons.core.mods.UnsupportedMods
 import org.blackaddons.core.platform.CoreHosts
 import org.blackaddons.core.profile.friends.FriendListWatcher
 import org.blackaddons.core.scheduler.DefaultScheduler
@@ -149,6 +150,7 @@ class BlackaddonsClient : ClientModInitializer {
         ScreenOverlay.start()
 
         UpdateCheck.start()
+        UnsupportedMods.start()
 
         // Backend island names over the compiled ones, disk copy first.
         SkyblockAreas.load()

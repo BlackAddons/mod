@@ -2134,6 +2134,10 @@
     "download": "[Скачать]",
     "toast_unsupported": "Нужно обновиться"
   },
+  "unsupported_mod": {
+    "toast": "ADM (EngineerClient) is not supported",
+    "message": "ADM (EngineerClient) is not supported. I recommend uninstalling this junk, it is incompatible with many other mods, written by ai and causes issues."
+  },
   "pv": {
     "title": "Просмотр профиля",
     "loading": "Загрузка %s...",

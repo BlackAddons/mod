@@ -2134,6 +2134,10 @@
     "download": "[Descargar]",
     "toast_unsupported": "Actualización requerida"
   },
+  "unsupported_mod": {
+    "toast": "ADM (EngineerClient) is not supported",
+    "message": "ADM (EngineerClient) is not supported. I recommend uninstalling this junk, it is incompatible with many other mods, written by ai and causes issues."
+  },
   "pv": {
     "title": "Visor de perfiles",
     "loading": "Cargando %s...",
