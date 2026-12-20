@@ -17,6 +17,7 @@ import org.blackaddons.api.ui.anim.isVisible
 import org.blackaddons.api.ui.layout.Cell
 import org.blackaddons.api.ui.layout.centered
 import org.blackaddons.api.ui.render.Font
+import org.blackaddons.api.ui.render.GradientDir
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Glass
 import org.blackaddons.api.ui.theme.Palette
@@ -56,6 +57,10 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
     private const val PILL_HEIGHT = 1.5f
     private const val DOT_RADIUS = 1.5f
     private const val CENTER_DOT_RADIUS = 1.1f
+    private const val EDGE_FADE_W = 6f
+    private const val EDGE_BASE_REACH = STRIP_SIDE_W + EDGE_FADE_W / 2f
+    private const val EDGE_CPS_CAP = 15
+    private const val EDGE_REACH_RATE = 10.0
 
     private const val KEY_ALPHA = 175
     private const val PRESSED_WASH_ALPHA = 84
@@ -145,6 +150,8 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
     private val rmbClicks = ArrayDeque<Long>()
     private var lmbSyntheticUntil = 0L
     private var rmbSyntheticUntil = 0L
+    private var lmbReach = EDGE_BASE_REACH
+    private var rmbReach = EDGE_BASE_REACH
 
     private val radar = MouseRadar()
 
@@ -197,6 +204,8 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
         rmbClicks.clear()
         lmbSyntheticUntil = 0L
         rmbSyntheticUntil = 0L
+        lmbReach = EDGE_BASE_REACH
+        rmbReach = EDGE_BASE_REACH
         radar.reset()
     }
 
@@ -278,6 +287,10 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
                 )
             val lmbCps = if (example) 12 else countCps(lmbClicks, now)
             val rmbCps = if (example) 8 else countCps(rmbClicks, now)
+            if (!example) {
+                lmbReach = edgeReach(lmbReach, lmbCps, dt)
+                rmbReach = edgeReach(rmbReach, rmbCps, dt)
+            }
             drawMouseBar(originX, rowMouse, lmbDown, rmbDown, lmbCps, rmbCps, now, example, colors)
         }
     }
@@ -377,18 +390,9 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
         val rmbX = centerX + STRIP_CENTER_W
 
         if (colors.keyBg.alpha > 0) Render.rect(x, y, GRID_W, MOUSE_HEIGHT, colors.keyBg, radius)
-
-        drawSegmentHighlight(x, y, STRIP_SIDE_W, x, y, lmbT, radius, colors)
-        drawSegmentHighlight(rmbX, y, STRIP_SIDE_W, x, y, rmbT, radius, colors)
-
-        val leftDiv = lerpColor(colors.border, colors.accent, lmbT)
-        if (leftDiv.alpha > 0) Render.rect(centerX, y + 2f, 1f, MOUSE_HEIGHT - 4f, leftDiv)
-        val rightDiv = lerpColor(colors.border, colors.accent, rmbT)
-        if (rightDiv.alpha > 0) Render.rect(rmbX - 1f, y + 2f, 1f, MOUSE_HEIGHT - 4f, rightDiv)
-
         if (colors.border.alpha > 0) Render.hollowRect(x, y, GRID_W, MOUSE_HEIGHT, 1f, colors.border, radius)
-        drawSegmentBorder(x, y, STRIP_SIDE_W, x, y, lmbT, radius, colors)
-        drawSegmentBorder(rmbX, y, STRIP_SIDE_W, x, y, rmbT, radius, colors)
+        drawMouseSide(x, y, true, lmbT, if (example) EDGE_BASE_REACH else lmbReach, radius, colors)
+        drawMouseSide(x, y, false, rmbT, if (example) EDGE_BASE_REACH else rmbReach, radius, colors)
 
         val font = HudFontContext.font
         val ty = Render.centerY(y, MOUSE_HEIGHT, KEY_TEXT_SIZE, font)
@@ -397,44 +401,38 @@ internal object Keystrokes : Feature("Glass keystrokes overlay with CPS and mous
         drawLabel(rmbCps.toString(), rmbX + STRIP_SIDE_W / 2f, ty, KEY_TEXT_SIZE, rmbT, font, colors)
     }
 
-    private fun drawSegmentHighlight(
-        clipX: Float,
-        clipY: Float,
-        clipW: Float,
-        barX: Float,
-        barY: Float,
-        t: Float,
-        radius: Float,
-        colors: GlassColors,
-    ) {
-        if (!t.isVisible || colors.accent.alpha == 0) return
-        clipped(clipX, clipY, clipW, MOUSE_HEIGHT) {
-            Render.rect(barX, barY, GRID_W, MOUSE_HEIGHT, washColor(colors.accent, t), radius)
-        }
-        val pw = clipW * 0.44f * t
-        Render.rect(
-            centered(clipX, clipW, pw),
-            clipY + MOUSE_HEIGHT - PILL_HEIGHT - 1.5f,
-            pw,
-            PILL_HEIGHT,
-            colors.accent.withAlpha((colors.accent.alpha * t).roundToInt()),
-            PILL_HEIGHT / 2f,
-        )
+    private fun edgeReach(current: Float, cps: Int, dt: Double): Float {
+        val target = lerp(EDGE_BASE_REACH, GRID_W / 2f, cps.coerceAtMost(EDGE_CPS_CAP) / EDGE_CPS_CAP.toFloat())
+        return current + (target - current) * expSmoothing(dt, EDGE_REACH_RATE).toFloat()
     }
 
-    private fun drawSegmentBorder(
-        clipX: Float,
-        clipY: Float,
-        clipW: Float,
-        barX: Float,
-        barY: Float,
-        t: Float,
-        radius: Float,
-        colors: GlassColors,
-    ) {
+    private fun drawMouseSide(x: Float, y: Float, fromLeft: Boolean, t: Float, reach: Float, radius: Float, colors: GlassColors) {
         if (!t.isVisible || colors.accent.alpha == 0) return
-        clipped(clipX, clipY, clipW, MOUSE_HEIGHT) {
-            Render.hollowRect(barX, barY, GRID_W, MOUSE_HEIGHT, 1f, colors.accent.withAlpha((colors.accent.alpha * t).roundToInt()), radius)
+        val wash = washColor(colors.accent, t)
+        val line = colors.accent.withAlpha((colors.accent.alpha * t).roundToInt())
+        clipped(if (fromLeft) x else x + GRID_W - radius, y, radius, MOUSE_HEIGHT) {
+            Render.rect(x, y, GRID_W, MOUSE_HEIGHT, wash, radius)
+            Render.hollowRect(x, y, GRID_W, MOUSE_HEIGHT, 1f, line, radius)
+        }
+        fadedBand(x, y, MOUSE_HEIGHT, radius, EDGE_BASE_REACH, fromLeft, wash)
+        fadedBand(x, y, 1f, radius, reach, fromLeft, line)
+        fadedBand(x, y + MOUSE_HEIGHT - 1f, 1f, radius, reach, fromLeft, line)
+
+        val segX = if (fromLeft) x else x + GRID_W - STRIP_SIDE_W
+        val pw = STRIP_SIDE_W * 0.44f * t
+        Render.rect(centered(segX, STRIP_SIDE_W, pw), y + MOUSE_HEIGHT - PILL_HEIGHT - 1.5f, pw, PILL_HEIGHT, line, PILL_HEIGHT / 2f)
+    }
+
+    private fun fadedBand(x: Float, y: Float, h: Float, start: Float, reach: Float, fromLeft: Boolean, color: Color) {
+        val solid = reach - EDGE_FADE_W - start
+        val clear = color.withAlpha(0)
+        if (fromLeft) {
+            if (solid > 0f) Render.rect(x + start, y, solid, h, color)
+            Render.gradientRect(x + reach - EDGE_FADE_W, y, EDGE_FADE_W, h, color, clear, GradientDir.LEFT_RIGHT)
+        } else {
+            val right = x + GRID_W
+            if (solid > 0f) Render.rect(right - reach + EDGE_FADE_W, y, solid, h, color)
+            Render.gradientRect(right - reach, y, EDGE_FADE_W, h, clear, color, GradientDir.LEFT_RIGHT)
         }
     }
 
