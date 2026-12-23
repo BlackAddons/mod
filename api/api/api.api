@@ -3874,6 +3874,7 @@ public abstract interface class org/blackaddons/api/skyblock/SkyblockLevelsProvi
 	public abstract fun catacombs (D)Lorg/blackaddons/api/skyblock/SkyblockLevel;
 	public abstract fun catacombsXpFor (D)D
 	public abstract fun skill (DI)Lorg/blackaddons/api/skyblock/SkyblockLevel;
+	public abstract fun skill (Ljava/lang/String;DI)Lorg/blackaddons/api/skyblock/SkyblockLevel;
 	public abstract fun skillCeiling (Ljava/lang/String;)I
 	public abstract fun slayer (DZ)Lorg/blackaddons/api/skyblock/SkyblockLevel;
 }

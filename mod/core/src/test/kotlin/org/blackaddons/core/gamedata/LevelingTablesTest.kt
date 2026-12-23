@@ -14,7 +14,8 @@ class LevelingTablesTest {
 
     @Test
     fun `the bundled tables are the cumulative curves the profile math expects`() {
-        for (table in listOf(bundled.skill, bundled.catacombs, bundled.slayer, bundled.vampire)) {
+        val curves = with(bundled) { listOf(skill, runecrafting, social, catacombs, slayer, spider, wolf, vampire) }
+        for (table in curves) {
             assertEquals(0L, table.first())
             assertTrue((1 until table.size).all { table[it] > table[it - 1] })
         }

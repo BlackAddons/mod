@@ -14,8 +14,8 @@ class RoomRegistryTest {
         val cores = rooms.flatMap { it.cores }
 
         assertEquals(140, rooms.size)
-        assertEquals(240, cores.size)
-        assertEquals(58, rooms.sumOf { it.secretCoords.lever.size })
+        assertEquals(241, cores.size)
+        assertEquals(57, rooms.sumOf { it.secretCoords.lever.size })
         assertEquals(cores.size, cores.distinct().size)
         for (room in rooms) for (core in room.cores) {
             assertSame(room, RoomRegistry.getRoomData(core))

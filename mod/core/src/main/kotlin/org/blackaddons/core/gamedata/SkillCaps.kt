@@ -19,7 +19,6 @@ object SkillCaps {
         Log.main.debug("Skill caps loaded from game data: {} skills", current.size)
     }
 
-    /** From Hypixel 0.27.0.18 (2026-08). */
     internal val COMPILED: Map<String, Int> = mapOf(
         "farming" to 60, "mining" to 60, "combat" to 60, "foraging" to 57,
         "fishing" to 50, "enchanting" to 60, "alchemy" to 50, "taming" to 60,

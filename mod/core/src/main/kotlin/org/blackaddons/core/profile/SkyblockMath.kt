@@ -1,23 +1,35 @@
 package org.blackaddons.core.profile
 
+import org.blackaddons.api.skyblock.profile.Skill
+import org.blackaddons.api.skyblock.profile.Slayer
 import org.blackaddons.core.gamedata.LevelingTables
 
 /** Skyblock level math from public game tables, written from scratch, not copied. */
 internal object SkyblockMath {
 
-    private val SKILL_XP: LongArray get() = LevelingTables.current.skill
+    private fun skillXp(skill: Skill?): LongArray = when (skill) {
+        Skill.RUNECRAFTING -> LevelingTables.current.runecrafting
+        Skill.SOCIAL -> LevelingTables.current.social
+        else -> LevelingTables.current.skill
+    }
 
     /** Capped at [maxLevel]. Overflow XP doesn't count. */
-    fun skillLevel(xp: Double, maxLevel: Int = 60): Int {
-        val cap = maxLevel.coerceIn(0, SKILL_XP.lastIndex)
+    fun skillLevel(xp: Double, maxLevel: Int = 60, skill: Skill? = null): Int {
+        val table = skillXp(skill)
+        val cap = maxLevel.coerceIn(0, table.lastIndex)
         var level = 0
-        while (level < cap && xp >= SKILL_XP[level + 1]) level++
+        while (level < cap && xp >= table[level + 1]) level++
         return level
     }
 
     private val CATACOMBS_XP: LongArray get() = LevelingTables.current.catacombs
-    private val SLAYER_XP: LongArray get() = LevelingTables.current.slayer
-    private val VAMPIRE_XP: LongArray get() = LevelingTables.current.vampire
+
+    private fun slayerXp(slayer: Slayer?): LongArray = when (slayer) {
+        Slayer.SPIDER -> LevelingTables.current.spider
+        Slayer.WOLF, Slayer.ENDERMAN, Slayer.BLAZE -> LevelingTables.current.wolf
+        Slayer.VAMPIRE -> LevelingTables.current.vampire
+        Slayer.ZOMBIE, null -> LevelingTables.current.slayer
+    }
 
     fun skyblockLevel(levelingExperience: Double): Int = (levelingExperience / 100.0).toInt()
 
@@ -41,13 +53,12 @@ internal object SkyblockMath {
         return current + (CATACOMBS_XP[whole + 1] - CATACOMBS_XP[whole]) * (level - whole)
     }
 
-    fun slayerLevel(xp: Double, vampire: Boolean = false): Int =
-        levelFor(xp, if (vampire) VAMPIRE_XP else SLAYER_XP)
+    fun slayerLevel(xp: Double, slayer: Slayer? = null): Int = levelFor(xp, slayerXp(slayer))
 
-    fun slayerCap(vampire: Boolean = false): Int = (if (vampire) VAMPIRE_XP else SLAYER_XP).lastIndex
+    fun slayerCap(slayer: Slayer? = null): Int = slayerXp(slayer).lastIndex
 
-    fun slayerProgress(xp: Double, vampire: Boolean = false): Double {
-        val table = if (vampire) VAMPIRE_XP else SLAYER_XP
+    fun slayerProgress(xp: Double, slayer: Slayer? = null): Double {
+        val table = slayerXp(slayer)
         return progressWithin(xp, table, table.lastIndex)
     }
 
@@ -57,8 +68,10 @@ internal object SkyblockMath {
         return level
     }
 
-    fun skillProgress(xp: Double, maxLevel: Int = 60): Double =
-        progressWithin(xp, SKILL_XP, maxLevel.coerceIn(0, SKILL_XP.lastIndex))
+    fun skillProgress(xp: Double, maxLevel: Int = 60, skill: Skill? = null): Double {
+        val table = skillXp(skill)
+        return progressWithin(xp, table, maxLevel.coerceIn(0, table.lastIndex))
+    }
 
     fun catacombsProgress(xp: Double): Double {
         val capXp = CATACOMBS_XP.last().toDouble()

@@ -9,8 +9,12 @@ import org.blackaddons.core.storage.ServedDocument
 
 internal class Leveling(
     val skill: LongArray,
+    val runecrafting: LongArray,
+    val social: LongArray,
     val catacombs: LongArray,
     val slayer: LongArray,
+    val spider: LongArray,
+    val wolf: LongArray,
     val vampire: LongArray,
     val pet: LongArray,
 )
@@ -33,8 +37,12 @@ object LevelingTables {
 
     internal fun parse(document: JsonObject, floor: Leveling = BUNDLED) = Leveling(
         skill = cumulative(document, "skill", floor.skill),
+        runecrafting = cumulative(document, "runecrafting", floor.runecrafting),
+        social = cumulative(document, "social", floor.social),
         catacombs = cumulative(document, "catacombs", floor.catacombs),
         slayer = cumulative(document, "slayer", floor.slayer),
+        spider = cumulative(document, "spider", floor.spider),
+        wolf = cumulative(document, "wolf", floor.wolf),
         vampire = cumulative(document, "vampire", floor.vampire),
         pet = table(document, "pet", floor.pet)?.takeIf { costs -> costs.all { it > 0 } } ?: floor.pet,
     )
@@ -57,8 +65,9 @@ object LevelingTables {
             ?.use { JsonParser.parseString(it.readBytes().decodeToString()).asJsonObject }
             ?: error("$PATH missing from the jar")
         val empty = LongArray(0)
-        val tables = parse(document, Leveling(empty, empty, empty, empty, empty))
-        check(listOf(tables.skill, tables.catacombs, tables.slayer, tables.vampire, tables.pet).all { it.isNotEmpty() }) {
+        val tables = parse(document, Leveling(empty, empty, empty, empty, empty, empty, empty, empty, empty))
+        val all = with(tables) { listOf(skill, runecrafting, social, catacombs, slayer, spider, wolf, vampire, pet) }
+        check(all.all { it.isNotEmpty() }) {
             "$PATH is incomplete or invalid"
         }
         return tables

@@ -22,7 +22,7 @@ internal object RawHypixelParser {
     private const val SKILL_XP_PREFIX = "SKILL_"
     private const val LEGACY_SKILL_XP_PREFIX = "experience_skill_"
 
-    /** Most slayers stop at IV, Revenant and Riftstalker at V. */
+    /** Voidgloom and Inferno stop at IV, the others at V. */
     private const val SLAYER_TIERS = 5
 
     // Skill and slayer ids are a single word. `SKILL_FORAGING_extra_level_cap` sits next to the XP and is a cap perk.
@@ -149,8 +149,8 @@ internal object RawHypixelParser {
                 else -> ceiling
             }
             val xp = skillXp(member, id)
-            val level = SkyblockMath.skillLevel(xp, cap)
-            SkillStat(id, skill, xp, level, SkyblockMath.skillProgress(xp, cap), cap, maxed = level >= ceiling)
+            val level = SkyblockMath.skillLevel(xp, cap, skill)
+            SkillStat(id, skill, xp, level, SkyblockMath.skillProgress(xp, cap, skill), cap, maxed = level >= ceiling)
         }
     }
 
@@ -162,14 +162,14 @@ internal object RawHypixelParser {
         return ids.map { id ->
             val boss = bosses.child(id)
             val xp = boss.double("xp")
-            val vampire = Slayer.of(id) == Slayer.VAMPIRE
+            val slayer = Slayer.of(id)
             SlayerStat(
                 id = id,
-                slayer = Slayer.of(id),
+                slayer = slayer,
                 xp = xp,
-                level = SkyblockMath.slayerLevel(xp, vampire),
-                progress = SkyblockMath.slayerProgress(xp, vampire),
-                cap = SkyblockMath.slayerCap(vampire),
+                level = SkyblockMath.slayerLevel(xp, slayer),
+                progress = SkyblockMath.slayerProgress(xp, slayer),
+                cap = SkyblockMath.slayerCap(slayer),
                 // `boss_kills_tier_0..4`. Missing tiers read as 0.
                 kills = (0 until SLAYER_TIERS).map { boss.int("boss_kills_tier_$it") },
             )

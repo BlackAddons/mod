@@ -56,7 +56,7 @@ internal object PetLeveling {
     private val LONG_CURVE_PETS = setOf("GOLDEN_DRAGON", "JADE_DRAGON", "ROSE_DRAGON")
     private val RARITY_OFFSETS = mapOf(
         "COMMON" to 0, "UNCOMMON" to 6, "RARE" to 11, "EPIC" to 16, "LEGENDARY" to 20, "MYTHIC" to 20,
-        "SPECIAL" to 16, "VERY_SPECIAL" to 20,
+        "SPECIAL" to 20, "VERY_SPECIAL" to 20,
     )
 
     // NEU-REPO pet_levels as costs per level.

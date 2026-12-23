@@ -31,8 +31,8 @@ class SkyblockAreasTest {
 
     @Test
     fun `a new island arrives without a mod release`() {
-        val areas = parse("""{ "areas": { "foraging_2": "The Thicket" } }""")
-        assertEquals("The Thicket", areas["foraging_2"])
+        val areas = parse("""{ "areas": { "foraging_9": "The Thicket" } }""")
+        assertEquals("The Thicket", areas["foraging_9"])
     }
 
     @Test

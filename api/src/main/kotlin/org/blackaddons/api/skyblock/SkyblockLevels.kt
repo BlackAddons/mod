@@ -38,7 +38,7 @@ object SkyblockLevels {
      * [cap] is for skills that a perk raises (farming, taming): pass the player's own cap if you know it. Overflow XP
      * does not count.
      */
-    fun skill(skill: String, xp: Double, cap: Int = skillCeiling(skill)): SkyblockLevel = provider.skill(xp, cap)
+    fun skill(skill: String, xp: Double, cap: Int = skillCeiling(skill)): SkyblockLevel = provider.skill(skill, xp, cap)
 
     /** Counts the overflow levels past 50, but [SkyblockLevel.cap] stays 50. */
     fun catacombs(xp: Double): SkyblockLevel = provider.catacombs(xp)
@@ -56,6 +56,7 @@ object SkyblockLevels {
 interface SkyblockLevelsProvider {
     fun skillCeiling(skill: String): Int
     fun skill(xp: Double, cap: Int): SkyblockLevel
+    fun skill(skill: String, xp: Double, cap: Int): SkyblockLevel
     fun catacombs(xp: Double): SkyblockLevel
     fun catacombsXpFor(level: Double): Double
     fun slayer(xp: Double, vampire: Boolean): SkyblockLevel
