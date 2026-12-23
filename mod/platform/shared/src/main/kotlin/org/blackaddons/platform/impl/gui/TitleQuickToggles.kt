@@ -57,7 +57,6 @@ internal object TitleQuickToggles {
     private const val TOOLTIP_PAD = 5f
     private const val TOOLTIP_PAD_Y = 3f
 
-    // feature == null is the settings link.
     private class Row(val widget: Button, val label: String, val feature: Feature?)
 
     /**
@@ -71,11 +70,9 @@ internal object TitleQuickToggles {
     private var rows = emptyList<Row>()
     private var open = false
 
-    // Measured once per screen init, not per frame, in menu units before the scale.
     private var cardWidth = 0
     private var tooltipWidth = 0f
 
-    // Game units per menu unit, same as TitleMenu.
     private var scale = 1f
 
     private fun sf(value: Float): Float = value * scale
@@ -83,9 +80,8 @@ internal object TitleQuickToggles {
 
     fun install() {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ -> if (screen is TitleScreen) addButtons(screen) }
-        // HIGH and installed after TitleMenu, so it draws over the menu and under the toasts.
         EventListener(RenderScreenEvent::class.java, EventPriority.HIGH) {
-            (event.screen as? TitleScreen)?.let(::draw)
+            (event.screen as? TitleScreen)?.let(::drawPopover)
         }.register()
     }
 
@@ -126,7 +122,6 @@ internal object TitleQuickToggles {
     private fun flip(feature: Feature) {
         feature.toggle()
         BlackaddonsConfig.save()
-        // A fresh title screen, so the clean menu's own buttons come and go with it. The card stays open.
         Minecraft.getInstance().openScreen(TitleScreen())
     }
 
@@ -153,18 +148,22 @@ internal object TitleQuickToggles {
 
     private fun cardHeight() = si(PAD) + captionHeight() + si(GAP) + rows.size * si(ROW_HEIGHT) + si(DIVIDER) + si(PAD)
 
-    private fun draw(screen: TitleScreen) {
-        val toggle = corner ?: return
-        // A screen that got initialized again without us has no such button to click.
-        if (toggle !in Screens.getWidgets(screen)) return
+    private fun cornerOf(screen: TitleScreen): Button? = corner?.takeIf { it in Screens.getWidgets(screen) }
+
+    /** The corner button. TitleMenu calls this for the layer under the widgets, also while the clean menu is off. */
+    fun draw(screen: TitleScreen) {
+        val toggle = cornerOf(screen) ?: return
         layout(screen)
         val lit = ease(toggle, if (open || highlighted(toggle)) 1f else 0f)
         Render.rect(toggle.x, toggle.y, si(CELL), si(CELL), lerpColor(Theme.SURFACE.withAlpha(150), Theme.ACCENT.withAlpha(70), lit), radius = sf(Theme.RADIUS_SMALL))
         val inset = (si(CELL) - sf(CELL_ICON)) / 2
         Render.icon(LucideIcons.appWindow, toggle.x + inset, toggle.y + inset, sf(CELL_ICON), lerpColor(Theme.TEXT_SECONDARY, Theme.ACCENT, lit))
-
-        if (open) drawCard(screen) else if (highlighted(toggle)) drawTooltip(toggle)
         hover.keys.retainAll(owned)
+    }
+
+    private fun drawPopover(screen: TitleScreen) {
+        val toggle = cornerOf(screen) ?: return
+        if (open) drawCard(screen) else if (highlighted(toggle)) drawTooltip(toggle)
     }
 
     private fun drawCard(screen: TitleScreen) {
@@ -195,7 +194,6 @@ internal object TitleQuickToggles {
         }
     }
 
-    // To the left of the button, because the button sits in the corner with no room to the right or above.
     private fun drawTooltip(toggle: AbstractWidget) {
         val height = Render.textHeight(sf(CAPTION), Fonts.regular) + 2 * sf(TOOLTIP_PAD_Y)
         val width = sf(tooltipWidth) + 2 * sf(TOOLTIP_PAD)
@@ -207,6 +205,5 @@ internal object TitleQuickToggles {
 
     private fun ease(widget: AbstractWidget, target: Float): Float = hover.getOrPut(widget, ::DecayAnimation).get(target)
 
-    // Keyed by feature, so a switch keeps animating across the rebuilt screen after a flip.
     private fun ease(featureId: String, target: Float): Float = switches.getOrPut(featureId, ::DecayAnimation).get(target)
 }

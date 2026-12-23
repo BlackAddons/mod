@@ -3536,7 +3536,15 @@
     "quit": "Quit",
     "cancel": "Cancel",
     "customize": "Customize Menu",
-    "all_settings": "All Settings"
+    "all_settings": "All Settings",
+    "essential": {
+      "host": "Host",
+      "social": "Social",
+      "wardrobe": "Wardrobe",
+      "pictures": "Pictures",
+      "settings": "Essential Settings",
+      "account": "Account"
+    }
   },
   "pause_menu": {
     "confirm_disconnect": "Leave the server?"

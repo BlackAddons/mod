@@ -3536,7 +3536,15 @@
     "quit": "Выйти",
     "cancel": "Отмена",
     "customize": "Настроить меню",
-    "all_settings": "Все настройки"
+    "all_settings": "Все настройки",
+    "essential": {
+      "host": "Открыть мир",
+      "social": "Общение",
+      "wardrobe": "Гардероб",
+      "pictures": "Снимки",
+      "settings": "Настройки Essential",
+      "account": "Аккаунт"
+    }
   },
   "pause_menu": {
     "confirm_disconnect": "Выйти с сервера?"

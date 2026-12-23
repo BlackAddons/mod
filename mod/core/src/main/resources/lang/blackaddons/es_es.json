@@ -3536,7 +3536,15 @@
     "quit": "Salir",
     "cancel": "Cancelar",
     "customize": "Personalizar menú",
-    "all_settings": "Todos los ajustes"
+    "all_settings": "Todos los ajustes",
+    "essential": {
+      "host": "Abrir mundo",
+      "social": "Social",
+      "wardrobe": "Armario",
+      "pictures": "Capturas",
+      "settings": "Ajustes de Essential",
+      "account": "Cuenta"
+    }
   },
   "pause_menu": {
     "confirm_disconnect": "¿Salir del servidor?"

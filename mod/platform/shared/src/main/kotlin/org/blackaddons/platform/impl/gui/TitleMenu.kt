@@ -3,10 +3,10 @@ package org.blackaddons.platform.impl.gui
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
 import net.fabricmc.fabric.api.client.screen.v1.Screens
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.ImageButton
-import net.minecraft.client.gui.components.PlainTextButton
 import net.minecraft.client.gui.screens.ConnectScreen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.client.multiplayer.ServerData
@@ -23,6 +23,7 @@ import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.screen.UiManager
 import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.util.I18n
+import org.blackaddons.blackskija.backend.common.SkijaCompositor
 import org.blackaddons.core.ui.screen.ClickGuiScreen
 import org.blackaddons.platform.compat.shown
 import org.blackaddons.platform.event.impl.RenderScreenEvent
@@ -79,19 +80,18 @@ internal object TitleMenu {
     internal const val LEGAL_SIZE = 12
     internal const val LEGAL_TEXT = 8f
     internal const val LEGAL_LINE_GAP = 2f
-    private const val EDGE = 6
+    internal const val EDGE = 6
     internal const val UNDERLINE = 1.5f
     internal const val TOOLTIP_PAD_X = 5f
     internal const val TOOLTIP_PAD_Y = 3f
     internal const val TOOLTIP_GAP = 4f
 
-    // IAS labels its button with a literal, not a translation key.
     private const val IAS_LABEL = "In-Game Account Switcher"
+    private const val COPYRIGHT_KEY = "title.credits"
 
-    // The space the vanilla logo takes, kept clear while the logo stays. In game units: vanilla draws that logo.
     private const val LOGO_BOTTOM = 30 + 44 + 14
 
-    internal enum class Role { TEXT, ICON, FOREIGN_ICON, LEGAL_TOGGLE, LEGAL_LINK, CONFIRM, HIDDEN }
+    internal enum class Role { TEXT, ICON, FOREIGN_ICON, BADGE, LINK, LEGAL_TOGGLE, LEGAL_LINK, CONFIRM, HIDDEN }
 
     internal class Slot(
         val widget: AbstractWidget,
@@ -102,10 +102,10 @@ internal object TitleMenu {
         val danger: Boolean = false,
     )
 
-    private class Own(val icon: VectorIcon?, val order: Int, val role: Role, val danger: Boolean = false)
+    internal class Own(val icon: VectorIcon?, val order: Int, val role: Role, val danger: Boolean = false)
 
-    // Widgets this screen draws itself. Vanilla skips rendering them (AbstractWidgetRenderMixin).
     private val owned: MutableSet<AbstractWidget> = Collections.newSetFromMap(IdentityHashMap())
+    private val framed: MutableSet<AbstractWidget> = Collections.newSetFromMap(IdentityHashMap())
     private val hover = IdentityHashMap<AbstractWidget, DecayAnimation>()
     internal var slots = emptyList<Slot>()
     internal var legalOpen = false
@@ -127,16 +127,18 @@ internal object TitleMenu {
         ScreenEvents.AFTER_INIT.register { _, screen, _, _ ->
             if (screen is TitleScreen && enabled) addOwnButtons(screen)
         }
-        // HIGH, so it runs before the toasts, which draw on the same event and have to stay on top.
         EventListener(RenderScreenEvent::class.java, EventPriority.HIGH) {
             val screen = event.screen
-            if (screen is TitleScreen && active(screen)) draw(screen)
+            if (screen is TitleScreen && active(screen)) quitCard.draw()
         }.register()
     }
 
-    /** True for a widget this screen draws itself. Called for every widget every frame, so it stays a set lookup. */
     @JvmStatic
     fun owns(widget: AbstractWidget): Boolean = enabled && widget in owned
+
+    fun frames(widget: AbstractWidget): Boolean = enabled && widget in framed
+
+    internal fun hoverOf(widget: AbstractWidget): Float = hover[widget]?.value ?: 0f
 
     @JvmStatic
     fun showLogo(): Boolean = !enabled || options.title == Title.MINECRAFT
@@ -144,7 +146,6 @@ internal object TitleMenu {
     @JvmStatic
     fun showSplash(): Boolean = !enabled || options.splash
 
-    /** Vanilla's version line and the Realms notification badges, which both depend on the old layout. */
     @JvmStatic
     fun showVanillaExtras(): Boolean = !enabled
 
@@ -154,6 +155,7 @@ internal object TitleMenu {
      */
     @JvmStatic
     fun arrange(screen: TitleScreen) {
+        framed.clear()
         if (!active(screen)) {
             owned.clear()
             return
@@ -161,8 +163,16 @@ internal object TitleMenu {
         scale = UiManager.normalizedScale
         slots = Screens.getWidgets(screen).mapNotNull(::classify)
         owned.clear()
-        slots.filter { it.role != Role.FOREIGN_ICON }.forEach { owned += it.widget }
+        slots.filter { it.role != Role.FOREIGN_ICON && it.role != Role.BADGE }.forEach { owned += it.widget }
+        slots.filter { it.role == Role.FOREIGN_ICON }.forEach { framed += it.widget }
         layout(screen)
+    }
+
+    @JvmStatic
+    fun drawUnderWidgets(screen: TitleScreen, graphics: GuiGraphicsExtractor) {
+        if (active(screen)) draw(screen)
+        TitleQuickToggles.draw(screen)
+        SkijaCompositor.markScreenLayer(graphics)
     }
 
     private fun active(screen: TitleScreen) = enabled && Screens.getWidgets(screen).isNotEmpty()
@@ -170,6 +180,7 @@ internal object TitleMenu {
     private fun addOwnButtons(screen: TitleScreen) {
         val buttons = Screens.getWidgets(screen)
         ours.clear()
+        ForeignWidgets.reset()
         quitConfirmOpen = false
         if (options.hypixel) {
             buttons += own(tr("hypixel", "Hypixel"), Own(LucideIcons.swords, TEXT_HYPIXEL, Role.TEXT)) { connect(screen, HYPIXEL_HOST) }
@@ -177,7 +188,6 @@ internal object TitleMenu {
         buttons += own(tr("blackaddons", "BlackAddons"), Own(LucideIcons.sparkles, ICON_BLACKADDONS, Role.ICON)) { ClickGuiScreen.open() }
         buttons += own(tr("website", "Website"), Own(LucideIcons.globe, ICON_WEBSITE, Role.ICON)) { Platform.desktop.openUrl(WEBSITE_URL) }
         buttons += own(tr("legal", "Legal"), Own(LucideIcons.copyright, LEGAL, Role.LEGAL_TOGGLE)) { legalOpen = !legalOpen }
-        // Opt-in: our quit button asks first, and vanilla's own button is hidden while it does (Role.HIDDEN).
         if (options.confirmQuit) {
             val quit = Component.translatable("menu.quit").string
             buttons += own(quit, Own(LucideIcons.power, ICON_QUIT, Role.ICON, danger = true)) { quitConfirmOpen = !quitConfirmOpen }
@@ -197,11 +207,10 @@ internal object TitleMenu {
         )
     }
 
-    // Order values: text entries are 0-99, icons are 100 and up, then the legal pair.
     private const val TEXT_SINGLEPLAYER = 0
     private const val TEXT_MULTIPLAYER = 10
     private const val TEXT_HYPIXEL = 20
-    private const val TEXT_FOREIGN = 30
+    internal const val TEXT_FOREIGN = 30
     private const val TEXT_OPTIONS = 40
     private const val ICON_SINGLEPLAYER = 100
     private const val ICON_REALMS = 110
@@ -210,7 +219,7 @@ internal object TitleMenu {
     private const val ICON_MODS = 130
     private const val ICON_BLACKADDONS = 140
     private const val ICON_WEBSITE = 150
-    private const val ICON_FOREIGN = 160
+    internal const val ICON_FOREIGN = 160
     private const val ICON_LANGUAGE = 170
     private const val ICON_ACCESSIBILITY = 180
     private const val ICON_QUIT = 190
@@ -218,19 +227,22 @@ internal object TitleMenu {
     private const val CONFIRM_QUIT = 210
     private const val LEGAL = 1000
 
+    internal fun entry(label: String): String = label.trimEnd('.', '\u2026').trimEnd()
+
     private fun classify(widget: AbstractWidget): Slot? {
         val label = widget.message.string
-        // Vanilla's "Options..." promises another screen, but on a bare entry the dots look like a typo.
-        val entry = label.trimEnd('.', '\u2026').trimEnd()
-        // The quick toggle card places and draws its own button.
+        val entry = entry(label)
         if (TitleQuickToggles.owns(widget)) return null
-        ours[widget]?.let { return Slot(widget, it.role, it.icon, it.order, label, it.danger) }
+        val own = ours[widget] ?: EssentialButtons.adopt(widget)?.also { ours[widget] = it }
+        own?.let { return Slot(widget, it.role, it.icon, it.order, widget.message.string, it.danger) }
+        val key = (widget.message.contents as? TranslatableContents)?.key
+        if (!widget.shown && key != COPYRIGHT_KEY) return null
         if (widget is ImageButton && label == IAS_LABEL) {
             return Slot(widget, Role.ICON, LucideIcons.userRoundCog, ICON_ACCOUNTS, accountLabel(label))
         }
-        if (widget is PlainTextButton) return Slot(widget, Role.LEGAL_LINK, null, LEGAL + 1, label)
         if (widget.javaClass.simpleName == "FriendsButton") return Slot(widget, Role.ICON, LucideIcons.usersRound, ICON_FRIENDS, label)
-        return when ((widget.message.contents as? TranslatableContents)?.key) {
+        return when (key) {
+            COPYRIGHT_KEY -> Slot(widget, Role.LEGAL_LINK, null, LEGAL + 1, label)
             "menu.singleplayer" ->
                 if (options.singleplayerText) Slot(widget, Role.TEXT, LucideIcons.user, TEXT_SINGLEPLAYER, entry)
                 else Slot(widget, Role.ICON, LucideIcons.user, ICON_SINGLEPLAYER, label)
@@ -244,15 +256,7 @@ internal object TitleMenu {
             "menu.quit" ->
                 if (options.confirmQuit) Slot(widget, Role.HIDDEN, null, ICON_QUIT, label)
                 else Slot(widget, Role.ICON, LucideIcons.power, ICON_QUIT, label, danger = true)
-            /*
-             * A widget from another mod: text buttons join the list, and anything else keeps its own look in the icon
-             * row.
-             */
-            else -> if (widget is Button && label.isNotBlank() && widget.width > CELL) {
-                Slot(widget, Role.TEXT, null, TEXT_FOREIGN, entry)
-            } else {
-                Slot(widget, Role.FOREIGN_ICON, null, ICON_FOREIGN, label)
-            }
+            else -> ForeignWidgets.classify(widget)
         }
     }
 
@@ -268,12 +272,23 @@ internal object TitleMenu {
         Title.MINECRAFT, Title.NONE -> 0
     }
 
+    private fun blockHeight(texts: Int, icons: Int): Int {
+        val listHeight = texts * si(ITEM_HEIGHT) + (texts - 1).coerceAtLeast(0) * si(ITEM_GAP)
+        val rowHeight = if (icons == 0) 0 else si(CELL) + si(SECTION_GAP)
+        return titleHeight() + listHeight + rowHeight
+    }
+
+    private fun sizeIcons(icons: List<Slot>): Int {
+        icons.forEach { it.widget.setSize(if (it.role == Role.ICON) si(CELL) else ForeignWidgets.cellWidth(it.widget), si(CELL)) }
+        return icons.sumOf { it.widget.width } + (icons.size - 1).coerceAtLeast(0) * si(CELL_GAP)
+    }
+
     private fun layout(screen: TitleScreen) {
         val texts = texts()
         val icons = icons()
-        val listHeight = texts.size * si(ITEM_HEIGHT) + (texts.size - 1).coerceAtLeast(0) * si(ITEM_GAP)
-        val rowHeight = if (icons.isEmpty()) 0 else si(CELL) + si(SECTION_GAP)
-        val block = titleHeight() + listHeight + rowHeight
+        val roomY = screen.height - 2f * EDGE - if (options.title == Title.MINECRAFT) LOGO_BOTTOM else 0
+        scale *= minOf(1f, roomY / blockHeight(texts.size, icons.size), (screen.width - 2f * EDGE) / sizeIcons(icons))
+        val block = blockHeight(texts.size, icons.size)
         val top = if (options.title == Title.MINECRAFT) {
             maxOf(LOGO_BOTTOM, (screen.height - block) / 2)
         } else {
@@ -285,15 +300,19 @@ internal object TitleMenu {
             val width = (itemWidth(slot) + 0.5f).toInt()
             slot.widget.setSize(width, si(ITEM_HEIGHT))
             slot.widget.setPosition((screen.width - width) / 2, y)
+            var badgeX = slot.widget.x + width
+            slots.filter { it.role == Role.BADGE && it.order == slot.order }.forEach { badge ->
+                badge.widget.setPosition(badgeX, y + (si(ITEM_HEIGHT) - badge.widget.height) / 2)
+                badgeX += badge.widget.width + si(ITEM_GAP)
+            }
             y += si(ITEM_HEIGHT) + si(ITEM_GAP)
         }
 
-        val rowWidth = icons.sumOf { it.widget.width.coerceAtLeast(si(CELL)) } + (icons.size - 1).coerceAtLeast(0) * si(CELL_GAP)
+        val rowWidth = sizeIcons(icons)
         var x = (screen.width - rowWidth) / 2
         val rowY = y - si(ITEM_GAP) + si(SECTION_GAP)
         icons.forEach { slot ->
-            if (slot.role == Role.ICON) slot.widget.setSize(si(CELL), si(CELL))
-            slot.widget.setPosition(x, rowY + (si(CELL) - slot.widget.height) / 2)
+            slot.widget.setPosition(x, rowY)
             x += slot.widget.width + si(CELL_GAP)
         }
 
@@ -302,18 +321,17 @@ internal object TitleMenu {
             it.setPosition(si(EDGE), screen.height - si(EDGE) - si(LEGAL_SIZE))
         }
         slots.firstOrNull { it.role == Role.LEGAL_LINK }?.let { slot ->
-            // Sized to our font, not vanilla's, so the click area matches what's drawn.
             val width = Render.textWidth(slot.label, sf(LEGAL_TEXT), Fonts.regular).toInt() + 1
             val height = Render.textHeight(sf(LEGAL_TEXT), Fonts.regular).toInt() + 1
             slot.widget.shown = legalOpen
             slot.widget.setSize(width, height)
             slot.widget.setPosition(si(EDGE) + si(LEGAL_SIZE) + si(EDGE), screen.height - si(EDGE) - si(LEGAL_SIZE) / 2 - height / 2)
         }
+        ForeignWidgets.placeLinks(screen, slots.filter { it.role == Role.LINK })
         slots.filter { it.role == Role.HIDDEN }.forEach { it.widget.shown = false }
         layoutPopover(screen)
     }
 
-    // "Quit the game?" next to the quit icon: Cancel and then Quit.
     private fun layoutPopover(screen: TitleScreen) {
         val confirm = slots.filter { it.role == Role.CONFIRM }.sortedBy { it.order }.map { ConfirmCard.Choice(it.widget, it.label, it.danger) }
         val anchor = slots.firstOrNull { it.role == Role.ICON && it.order == ICON_QUIT }?.widget
@@ -335,13 +353,12 @@ internal object TitleMenu {
             when (slot.role) {
                 Role.TEXT -> drawText(slot, eased)
                 Role.ICON -> drawIcon(slot, eased)
+                Role.LINK -> drawLink(slot, eased)
                 Role.LEGAL_TOGGLE -> drawLegalToggle(slot, eased)
                 Role.LEGAL_LINK -> if (legalOpen) drawLegal(slot, eased)
-                Role.FOREIGN_ICON, Role.CONFIRM, Role.HIDDEN -> Unit
+                Role.FOREIGN_ICON, Role.BADGE, Role.CONFIRM, Role.HIDDEN -> Unit
             }
         }
-        quitCard.draw()
-        // Tooltips go last, over the row, and none show while the quit card covers that spot.
         if (!quitCard.shown) slots.firstOrNull { it.role == Role.ICON && highlighted(it.widget) }?.let(::drawTooltip)
         hover.keys.retainAll(slots.map { it.widget }.toSet())
     }

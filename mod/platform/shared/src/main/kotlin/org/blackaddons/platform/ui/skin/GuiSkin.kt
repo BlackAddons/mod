@@ -33,6 +33,9 @@ object GuiSkin {
     @JvmField var hotbar = false
     @JvmField var bossBar = false
 
+    /* Set while a widget draws over a background of ours, which its vanilla button sprite would cover. */
+    @JvmField var bareButtons = false
+
     private enum class Group { WIDGET, CONTAINER, TOAST, MENU, TOOLTIP, HOTBAR, BOSS_BAR }
 
     private enum class Kind { PANEL, ICON, ARROW, OUTLINE, HIDE, HOTBAR, OFFHAND_LEFT, OFFHAND_RIGHT, BAR, TAB, CHECKBOX, CHECKMARK, SLOT, GLASS_ARROW, RECOLOR, DISABLED_SLOT, GLASS_TRACK, GLASS_FILL }
@@ -73,6 +76,7 @@ object GuiSkin {
 
     /** True when the sprite was drawn as glass and vanilla's draw should be skipped. */
     fun sprite(g: GuiGraphicsExtractor, id: Identifier, x: Int, y: Int, w: Int, h: Int, color: Int): Boolean {
+        if (bareButtons && id.namespace == Identifier.DEFAULT_NAMESPACE && id.path.startsWith("widget/button")) return true
         val skin = skinFor(id) ?: return false
         if (skin.kind == Kind.BAR) return false
         val alpha = (color ushr 24) / 255f * if (skin.dim) DIM else 1f

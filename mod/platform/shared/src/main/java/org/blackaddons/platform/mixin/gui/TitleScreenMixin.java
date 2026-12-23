@@ -1,6 +1,7 @@
 package org.blackaddons.platform.mixin.gui;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LogoRenderer;
@@ -18,6 +19,14 @@ public abstract class TitleScreenMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     private void blackaddons$arrange(CallbackInfo ci) {
         TitleMenu.arrange((TitleScreen) (Object) this);
+    }
+
+    @Inject(
+            method = "extractRenderState",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState")
+    )
+    private void blackaddons$drawMenu(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
+        TitleMenu.drawUnderWidgets((TitleScreen) (Object) this, graphics);
     }
 
     @WrapWithCondition(

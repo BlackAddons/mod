@@ -59,11 +59,13 @@ internal fun TitleMenu.drawText(slot: Slot, hover: Float) {
 internal fun TitleMenu.drawIcon(slot: Slot, hover: Float) {
     val w = slot.widget
     val accent = accentOf(slot)
-    val fill = lerpColor(Theme.SURFACE.withAlpha(150), accent.withAlpha(70), hover)
-    Render.rect(w.x, w.y, si(CELL), si(CELL), fill, radius = sf(Theme.RADIUS_SMALL))
+    Render.rect(w.x, w.y, si(CELL), si(CELL), cellFill(accent, hover), radius = sf(Theme.RADIUS_SMALL))
     val color = if (w.active) lerpColor(Theme.TEXT_SECONDARY, accent, hover) else Theme.TEXT_DISABLED
     slot.icon?.let { Render.icon(it, w.x + (si(CELL) - sf(CELL_ICON)) / 2, w.y + (si(CELL) - sf(CELL_ICON)) / 2, sf(CELL_ICON), color) }
 }
+
+internal fun TitleMenu.cellFill(accent: Color, hover: Float): Color =
+    lerpColor(Theme.SURFACE.withAlpha(150), accent.withAlpha(70), hover)
 
 internal fun TitleMenu.accentOf(slot: Slot): Color = if (slot.danger) Theme.DANGER else Theme.ACCENT
 
@@ -89,8 +91,13 @@ internal fun TitleMenu.drawLegalToggle(slot: Slot, hover: Float) {
 internal fun TitleMenu.drawLegal(slot: Slot, hover: Float) {
     val w = slot.widget
     val version = "Minecraft ${SharedConstants.getCurrentVersion().name()}"
-    val color = lerpColor(Theme.TEXT_MUTED, Theme.TEXT_PRIMARY, hover)
     val y = Render.centerY(w.y, w.height, sf(LEGAL_TEXT), Fonts.regular)
     Render.text(version, w.x, y - Render.textHeight(sf(LEGAL_TEXT), Fonts.regular) - sf(LEGAL_LINE_GAP), sf(LEGAL_TEXT), Theme.TEXT_MUTED, Fonts.regular)
-    Render.text(slot.label, w.x, y, sf(LEGAL_TEXT), color, Fonts.regular)
+    drawLink(slot, hover)
+}
+
+internal fun TitleMenu.drawLink(slot: Slot, hover: Float) {
+    val w = slot.widget
+    val color = lerpColor(Theme.TEXT_MUTED, Theme.TEXT_PRIMARY, hover)
+    Render.text(slot.label, w.x, Render.centerY(w.y, w.height, sf(LEGAL_TEXT), Fonts.regular), sf(LEGAL_TEXT), color, Fonts.regular)
 }
