@@ -5,9 +5,15 @@ import org.blackaddons.api.util.TICKS_PER_SECOND
 import org.blackaddons.api.world.Vec3d
 import org.blackaddons.api.world.ViewAngles
 import java.util.Random
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.DurationUnit
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 
 /**
  * [RotationHost] over a [ViewPort]. [onFrame], [onTick] and [onWorldChange] run on the client thread. [request] and
@@ -18,8 +24,10 @@ import kotlin.math.sin
 class AimControl(
     private val port: ViewPort,
     private val random: Random = Random(),
-    private val clock: () -> Long = System::nanoTime,
+    private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) : RotationHost {
+
+    private val started = clock.markNow()
 
     private val arbiter = LeaseArbiter(object : LeaseArbiter.Events<AimLease> {
         override fun granted(lease: AimLease) = onGranted(lease)
@@ -45,13 +53,27 @@ class AimControl(
             if (takesOver) {
                 easing = null
                 arbiter.held = false
-                // If left set, the half-eased server rotation would freeze a camera aim.
                 if (!silent) discardPending = true
             }
             arbiter.request(lease, first = takesOver)
             settle()
         }
         return lease
+    }
+
+    override fun rehearse(yaw: Float, pitch: Float, seed: Long): RehearsedAim {
+        val view = RehearsedView(yaw, pitch, port.turnStep)
+        val time = TestTimeSource()
+        val control = AimControl(view, Random(seed), time)
+        return object : RehearsedAim, Aim by control.request(view) {
+            override val yaw: Float get() = view.viewYaw
+            override val pitch: Float get() = view.viewPitch
+
+            override fun frame(deltaTicks: Float) {
+                time += (deltaTicks.toDouble() / TICKS_PER_SECOND).seconds
+                control.onFrame(deltaTicks)
+            }
+        }
     }
 
     fun onFrame(deltaTicks: Float) {
@@ -129,7 +151,6 @@ class AimControl(
         val yawDelta = ViewAngles.yawDelta(yaw, port.viewYaw)
         val pitchDelta = port.viewPitch - pitch
         val distance = hypot(yawDelta, pitchDelta)
-        // A target closer than one mouse step is unreachable, so it counts as arrived.
         val step = port.turnStep
         if (distance <= maxOf(ARRIVED_DEGREES, step)) {
             port.clearSilent()
@@ -162,17 +183,18 @@ class AimControl(
         private var cursorX = 0.0
         private var cursorY = 0.0
         private var params = RotationParams()
-        // Unwrapped relative to the segment's start yaw.
         private var goalYaw = 0f
         private var goalPitch = 0f
-        // Recalculated every frame. Null for an absolute angle.
         private var targetPoint: Vec3d? = null
+        private var pursuedYaw = Float.NaN
+        private var pursuedPitch = 0f
+        private var pursuitYaw = 0f
+        private var pursuitPitch = 0f
         private var path: List<Vec3d>? = null
         private var pathIndex = 0
         private var progress = 0f
-        // Unused with a fixed duration.
         private var speedTicks = 1f
-        private var lastFrameNanos = 0L
+        private var lastFrame = started
         private var moving = false
         private var reached = false
 
@@ -185,9 +207,26 @@ class AimControl(
 
         override val atTarget: Boolean get() = isActive && reached
 
+        override val yieldedToMouse: Boolean get() = blackum?.yielded == true
+
         override fun turnTo(yaw: Float, pitch: Float, params: RotationParams) = command(newTurn = true) {
             this.params = params
             begin(yaw, pitch.coerceIn(-90f, 90f), nextDir = null)
+        }
+
+        override fun pursue(yaw: Float, pitch: Float) = command {
+            if (blackum == null || targetPoint != null || path != null) {
+                stopMotion()
+                params.blackum?.takeIf { it.duration != null }?.let {
+                    params = params.copy(blackum = it.copy(duration = null))
+                }
+                begin(yaw, pitch.coerceIn(-90f, 90f), nextDir = null)
+                return@command
+            }
+            pursuedYaw = ViewAngles.unwrap(yaw, near = goalYaw)
+            pursuedPitch = pitch.coerceIn(-90f, 90f)
+            pursuitYaw = abs(pursuedYaw - goalYaw)
+            pursuitPitch = abs(pursuedPitch - goalPitch)
         }
 
         override fun turnToPoint(target: Vec3d, params: RotationParams) = command(newTurn = true) {
@@ -278,11 +317,10 @@ class AimControl(
             var (yaw, pitch) = seg.sample(t, goalYaw, goalPitch)
 
             if (params.humanize && params.noise > 0f && t < 1f) {
-                val time = (clock() / 1_000_000L % 10_000L) / 1000.0
+                val time = started.elapsedNow().toDouble(DurationUnit.SECONDS)
                 val scale = (1f - t) * 0.5f * params.noise
                 yaw += (sin(time * 15.0) * cos(time * 7.0)).toFloat() * scale
                 pitch += (cos(time * 13.0) * sin(time * 11.0)).toFloat() * scale
-                // Unbiased jitter, so the path isn't periodic.
                 yaw += (random.nextFloat() - 0.5f) * scale
                 pitch += (random.nextFloat() - 0.5f) * scale
             }
@@ -291,12 +329,11 @@ class AimControl(
 
             if (progress >= 1f) {
                 reached = true
-                // A path holds on its node until advance().
                 if (path == null) moving = false
             }
         }
 
-        // Keeps a tracked block centered while the player drifts. Unwrapped against the running goal.
+        /* Keeps a tracked block centered while the player drifts. Unwrapped against the running goal. */
         private fun retarget() {
             targetPoint?.let {
                 val (rawYaw, pitch) = port.anglesTo(it)
@@ -310,6 +347,7 @@ class AimControl(
             val dt = (deltaTicks.toDouble() / TICKS_PER_SECOND).coerceIn(0.0, MAX_FRAME_SECONDS)
             if (!port.inWorld || port.screenOpen) return
             retarget()
+            glide(deltaTicks)
             val yaw = currentYaw()
             val pitch = currentPitch()
             if (!silent && mouseMoved()) motion.interrupt()
@@ -319,6 +357,13 @@ class AimControl(
             if (dy != 0f || dp != 0f) apply(yaw + dy, (pitch + dp).coerceIn(-90f, 90f))
             reached = motion.holding
             moving = !reached
+        }
+
+        /* A pursued goal moves on over the tick, so the aim sees it move rather than jump. */
+        private fun glide(deltaTicks: Float) {
+            if (pursuedYaw.isNaN()) return
+            goalYaw += (pursuedYaw - goalYaw).coerceIn(-pursuitYaw * deltaTicks, pursuitYaw * deltaTicks)
+            goalPitch += (pursuedPitch - goalPitch).coerceIn(-pursuitPitch * deltaTicks, pursuitPitch * deltaTicks)
         }
 
         /* The physical mouse, not the camera, so other view changes don't look like the player taking over. */
@@ -358,6 +403,7 @@ class AimControl(
             val startPitch = currentPitch()
             goalYaw = ViewAngles.unwrap(rawGoalYaw, near = startYaw)
             goalPitch = pitch
+            pursuedYaw = Float.NaN
             val blackumParams = params.blackum
             if (blackumParams != null) {
                 blackum = BlackumMotion(blackumParams, random)
@@ -371,18 +417,18 @@ class AimControl(
                 speedTicks = (seg.distance / params.speed.coerceAtLeast(0.1f)).coerceAtLeast(1f)
             }
             progress = 0f
-            lastFrameNanos = clock()
+            lastFrame = clock.markNow()
             reached = false
             moving = true
         }
 
-        // A fixed duration is real time. A speed follows game ticks.
+        /* A fixed duration is real time. A speed follows game ticks. */
         private fun nextProgress(deltaTicks: Float): Float {
-            val now = clock()
+            val now = clock.markNow()
             val step = params.duration
-                ?.let { (now - lastFrameNanos).toFloat() / it.inWholeNanoseconds.coerceAtLeast(1L) }
+                ?.let { ((now - lastFrame) / it.coerceAtLeast(1.nanoseconds)).toFloat() }
                 ?: (deltaTicks / speedTicks)
-            lastFrameNanos = now
+            lastFrame = now
             return (progress + step).coerceAtMost(1f)
         }
 

@@ -34,6 +34,14 @@ interface WorldRenderer {
         depthPriority: Boolean = false,
     )
 
+    /** [boxEdges] through blocks that fog does not fade, for markers past the render distance. */
+    fun distantBoxEdges(
+        minX: Double, minY: Double, minZ: Double,
+        maxX: Double, maxY: Double, maxZ: Double,
+        color: Color,
+        thickness: Float = 2f,
+    ) = boxEdges(minX, minY, minZ, maxX, maxY, maxZ, color, thickness)
+
     /** Use a translucent color for a tint. */
     fun filledBox(
         minX: Double, minY: Double, minZ: Double,

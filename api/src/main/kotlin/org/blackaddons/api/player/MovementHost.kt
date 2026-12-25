@@ -27,13 +27,28 @@ interface MovementHost {
     /** 0.0 when not in game. */
     val velocityZ: Double
 
+    /** Blocks per tick, up is positive. About -0.0784 while standing, which is gravity. 0.0 when not in game. */
+    val velocityY: Double get() = 0.0
+
     /** `player.getSpeed()`. */
     val movementSpeed: Float
+
+    /** `Attributes.JUMP_STRENGTH`: a jump's upward speed off plain ground before Jump Boost. 0.42 unless changed. */
+    val jumpStrength: Float get() = 0.42f
+
+    /** `LivingEntity.getJumpBoostPower()`: what Jump Boost adds to a jump's upward speed, 0.1 a level. */
+    val jumpBoostPower: Float get() = 0f
 
     /** Block friction under the feet (0.6 default). */
     val surfaceSlipperiness: Float
 
     val isSprinting: Boolean
+
+    /** The last move ran into something sideways, which ends a sprint unless [isMinorHorizontalCollision]. */
+    val isHorizontalCollision: Boolean get() = false
+
+    /** The last sideways hit was at a shallow angle to the way the keys pushed. */
+    val isMinorHorizontalCollision: Boolean get() = false
 
     /** Ladder/vine. */
     val isClimbing: Boolean

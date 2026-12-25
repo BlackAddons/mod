@@ -166,6 +166,24 @@ object ViewAngles {
     /** Shortest signed turn. */
     fun yawDelta(from: Float, to: Float): Float = wrapYaw(to - from)
 
-    /** Equivalent yaw closest to [near]. */
-    fun unwrap(yaw: Float, near: Float): Float = near + yawDelta(near, yaw)
+    /** Equivalent yaw closest to [near]: [yaw] itself, to the last bit, where that is. */
+    fun unwrap(yaw: Float, near: Float): Float = if (abs(yaw - near) < 180f) yaw else near + yawDelta(near, yaw)
+
+    /** The angle nearest [to] that whole mouse steps of [step] degrees reach from [from]; [to] itself when it is 0. */
+    fun snap(from: Float, to: Float, step: Float): Float =
+        if (step <= 0f) to else from + ((to - from) / step).roundToLong() * step
+
+    /** The sine of [yaw] the game moves a player by: read from `Mth`'s table, so to the last bit. */
+    fun sinOf(yaw: Float): Double = sine((yaw * DEG_TO_RAD).toDouble() * SINE_SCALE)
+
+    /** See [sinOf]. */
+    fun cosOf(yaw: Float): Double = sine((yaw * DEG_TO_RAD).toDouble() * SINE_SCALE + QUARTER_TURN)
+
+    private fun sine(turn: Double): Double = SINES[(turn.toLong() and SINE_MASK).toInt()].toDouble()
+
+    private const val DEG_TO_RAD = 0.017453292f
+    private const val SINE_SCALE = 10430.378350470453
+    private const val SINE_MASK = 65535L
+    private const val QUARTER_TURN = 16384.0
+    private val SINES = FloatArray(65536) { sin(it / SINE_SCALE).toFloat() }
 }

@@ -8,8 +8,6 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.hypot
-import kotlin.math.roundToLong
-import kotlin.math.sin
 
 /**
  * ALIGN math: the one or two input ticks that land on the target. It's pure, so it runs in tests without Minecraft.
@@ -21,10 +19,6 @@ internal object AlignSolver {
     const val MIN_MOVEMENT_DISTANCE_SQR = 9.0E-6
 
     private const val SIN_TABLE_SIZE = 65536
-    private const val SIN_MASK = 65535
-    private const val COS_OFFSET = 16384
-    private const val SIN_SCALE = 10430.378350470453
-    private const val DEG_TO_RAD_F = 0.017453292f
 
     // Without a mouse grid, the finest yaw step that still changes the push.
     private const val TABLE_STEP_DEGREES = 360f / SIN_TABLE_SIZE
@@ -32,10 +26,6 @@ internal object AlignSolver {
     private const val SEARCH_RADIUS = 4
     // Re-aims that fold the drift the cutoff truncates back into the closed form.
     private const val CUTOFF_PASSES = 4
-
-    private val SIN_TABLE = FloatArray(SIN_TABLE_SIZE) { i ->
-        sin(i.toDouble() / SIN_SCALE).toFloat()
-    }
 
     private val KEY_TURNS = listOf(
         MoveKey.FORWARD to 0f,
@@ -210,36 +200,21 @@ internal object AlignSolver {
     }
 
     // shortcut: counts * step can sit one float ulp off MouseGrid's counts * sens * 0.15, far below a table step; pass the raw sens if that ever flips an index that matters.
-    private fun onGrid(yaw: Float, grid: YawGrid): Float {
-        if (grid.step <= 0f) return yaw
-        return grid.from + ((yaw - grid.from) / grid.step).roundToLong() * grid.step
-    }
+    private fun onGrid(yaw: Float, grid: YawGrid): Float = ViewAngles.snap(grid.from, yaw, grid.step)
 
     // Forward push along yaw is (-sin, cos).
     private fun yawOf(x: Double, z: Double): Float = Math.toDegrees(atan2(-x, z)).toFloat()
 
     // Vanilla getInputVector for the key's (strafe, forward) input.
     private fun unit(heading: Heading): Pair<Double, Double> {
-        val sin = sinOf(heading.lookYaw)
-        val cos = cosOf(heading.lookYaw)
+        val sin = ViewAngles.sinOf(heading.lookYaw)
+        val cos = ViewAngles.cosOf(heading.lookYaw)
         return when (heading.key) {
             MoveKey.LEFT -> cos to sin
             MoveKey.RIGHT -> -cos to -sin
             MoveKey.BACKWARD -> sin to -cos
             else -> -sin to cos
         }
-    }
-
-    private fun sinOf(yaw: Float): Double {
-        val radians = (yaw * DEG_TO_RAD_F).toDouble()
-        val idx = (radians * SIN_SCALE).toLong() and SIN_MASK.toLong()
-        return SIN_TABLE[idx.toInt()].toDouble()
-    }
-
-    private fun cosOf(yaw: Float): Double {
-        val radians = (yaw * DEG_TO_RAD_F).toDouble()
-        val idx = (radians * SIN_SCALE + COS_OFFSET).toLong() and SIN_MASK.toLong()
-        return SIN_TABLE[idx.toInt()].toDouble()
     }
 
     fun driftOf(velocity: Double, friction: Double): Double {

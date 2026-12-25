@@ -33,6 +33,9 @@ object MinecraftWorldRenderer : WorldRenderer {
     // Half-width of the boxes outlining the beam's corner edges.
     private const val BEAM_EDGE_HALF = 0.025f
 
+    // Blocks from the eye that distant lines are drawn within, well inside any fog.
+    private const val FOG_FREE = 8.0
+
     private val LINES = WorldRenderLayers.LINES
     private val LINES_DEPTH_BIASED = WorldRenderLayers.LINES_DEPTH_BIASED
     private val LINES_THROUGH = WorldRenderLayers.LINES_THROUGH
@@ -82,12 +85,35 @@ object MinecraftWorldRenderer : WorldRenderer {
         throughBlocks: Boolean,
         depthPriority: Boolean,
     ) = submit(lineLayer(throughBlocks, depthPriority)) { pose, buf, cam ->
-        val x1 = (minX - cam.x).toFloat();
-        val y1 = (minY - cam.y).toFloat();
-        val z1 = (minZ - cam.z).toFloat()
-        val x2 = (maxX - cam.x).toFloat();
-        val y2 = (maxY - cam.y).toFloat();
-        val z2 = (maxZ - cam.z).toFloat()
+        emitBoxEdges(buf, pose, minX, minY, minZ, maxX, maxY, maxZ, cam, 1f, color, thickness)
+    }
+
+    override fun distantBoxEdges(
+        minX: Double, minY: Double, minZ: Double,
+        maxX: Double, maxY: Double, maxZ: Double,
+        color: Color,
+        thickness: Float,
+    ) = submit(LINES_THROUGH) { pose, buf, cam ->
+        val far = sqrt(
+            max(abs(minX - cam.x), abs(maxX - cam.x)).pow(2) + max(abs(minY - cam.y), abs(maxY - cam.y)).pow(2) +
+                max(abs(minZ - cam.z), abs(maxZ - cam.z)).pow(2),
+        )
+        val scale = min(1.0, FOG_FREE / far).toFloat()
+        emitBoxEdges(buf, pose, minX, minY, minZ, maxX, maxY, maxZ, cam, scale, color, thickness)
+    }
+
+    private fun emitBoxEdges(
+        buf: VertexConsumer, pose: PoseStack.Pose,
+        minX: Double, minY: Double, minZ: Double,
+        maxX: Double, maxY: Double, maxZ: Double,
+        cam: Cam, scale: Float, color: Color, thickness: Float,
+    ) {
+        val x1 = (minX - cam.x).toFloat() * scale;
+        val y1 = (minY - cam.y).toFloat() * scale;
+        val z1 = (minZ - cam.z).toFloat() * scale
+        val x2 = (maxX - cam.x).toFloat() * scale;
+        val y2 = (maxY - cam.y).toFloat() * scale;
+        val z2 = (maxZ - cam.z).toFloat() * scale
         fun edge(ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float) =
             lineSegment(buf, pose, ax, ay, az, bx, by, bz, color, thickness)
         edge(x1, y1, z1, x2, y1, z1); edge(x2, y1, z1, x2, y1, z2); edge(x2, y1, z2, x1, y1, z2); edge(x1, y1, z2, x1, y1, z1)

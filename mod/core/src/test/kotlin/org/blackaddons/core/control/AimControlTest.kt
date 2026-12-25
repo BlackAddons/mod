@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.util.Random
 import kotlin.math.hypot
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 class AimControlTest {
 
@@ -51,14 +53,14 @@ class AimControlTest {
     }
 
     private val port = FakePort()
-    private var now = 0L
-    private val aim = AimControl(port, Random(1), clock = { now })
+    private val time = TestTimeSource()
+    private val aim = AimControl(port, Random(1), clock = time)
 
     // Straight turns, so landing points are predictable.
     private val straight = RotationParams(speed = 10f, humanize = false, smoothness = 0f)
 
     private fun frames(count: Int) = repeat(count) {
-        now += 50_000_000L
+        time += 50.milliseconds
         aim.onFrame(1f)
     }
 
@@ -263,7 +265,7 @@ class AimControlTest {
         var yaw = port.viewYaw
         var pitch = port.viewPitch
         repeat(400) {
-            now += 8_000_000L
+            time += 8.milliseconds
             aim.onFrame(0.16f)
             assertEquals(0.0, wholeStepError(port.viewYaw - yaw), 1e-3)
             assertEquals(0.0, wholeStepError(port.viewPitch - pitch), 1e-3)
@@ -297,7 +299,7 @@ class AimControlTest {
         val lease = aim.request("a")
         lease.turnToPoint(Vec3d(40.0, 10.0, 0.0), RotationParams(blackum = BlackumAim(targetRadius = 2f, hand = steady)))
         fun frame() {
-            now += 8_000_000L
+            time += 8.milliseconds
             aim.onFrame(0.16f)
         }
         repeat(15) { frame() }
@@ -313,9 +315,11 @@ class AimControlTest {
         val moved = port.viewYaw to port.viewPitch
         repeat(2) { frame() }
         assertEquals(moved, port.viewYaw to port.viewPitch, "the old flick must not carry on over the player's move")
+        assertTrue(lease.yieldedToMouse)
 
         repeat(400) { frame() }
         assertTrue(lease.atTarget)
+        assertFalse(lease.yieldedToMouse)
         assertEquals(40f, port.viewYaw, 2f)
         assertEquals(10f, port.viewPitch, 2f)
     }

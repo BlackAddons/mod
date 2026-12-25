@@ -25,8 +25,14 @@ data class BlockTerrain(
     val damaging: Boolean,
     /** Slows or traps: cobwebs, soul sand, honey, powder snow. */
     val slowing: Boolean,
+    /** How much speed the ground keeps each tick: 0.6 for most blocks, 0.98 for ice. */
+    val friction: Float = 0.6f,
+    /** Multiplies the speed of whoever stands on or in the block: 0.4 for soul sand and honey. */
+    val speedFactor: Float = 1f,
+    /** Multiplies the jump height from the block: 0.5 for honey. */
+    val jumpFactor: Float = 1f,
 ) {
-    val collides: Boolean get() = collisionBoxes.isNotEmpty()
+    val collides: Boolean = collisionBoxes.isNotEmpty()
 
     /** The height an entity stands at above the block's floor. 0 without collision. */
     val collisionTop: Double = collisionBoxes.maxOfOrNull { it.max.y } ?: 0.0

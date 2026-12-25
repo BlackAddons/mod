@@ -163,8 +163,17 @@ object MinecraftMovement : MovementHost, Installable {
     override val velocityZ: Double
         get() = player?.deltaMovement?.z ?: 0.0
 
+    override val velocityY: Double
+        get() = player?.deltaMovement?.y ?: 0.0
+
     override val movementSpeed: Float
         get() = player?.speed ?: 0.1f
+
+    override val jumpStrength: Float
+        get() = player?.getAttributeValue(Attributes.JUMP_STRENGTH)?.toFloat() ?: 0.42f
+
+    override val jumpBoostPower: Float
+        get() = player?.jumpBoostPower ?: 0f
 
     override val surfaceSlipperiness: Float
         get() {
@@ -193,6 +202,12 @@ object MinecraftMovement : MovementHost, Installable {
 
     override val isSprinting: Boolean
         get() = player?.isSprinting ?: false
+
+    override val isHorizontalCollision: Boolean
+        get() = player?.horizontalCollision ?: false
+
+    override val isMinorHorizontalCollision: Boolean
+        get() = player?.minorHorizontalCollision ?: false
 
     override val isClimbing: Boolean
         get() = player?.onClimbable() ?: false

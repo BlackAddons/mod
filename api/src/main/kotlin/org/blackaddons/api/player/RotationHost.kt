@@ -19,6 +19,21 @@ interface RotationHost {
 
     /** Smallest mouse turn at current sensitivity, in degrees; allow at least this for "aimed" checks. 0 if unknown. */
     val turnStep: Float get() = 0f
+
+    /**
+     * An aim on a view of its own that starts at [yaw] and [pitch], to see where turns would take the camera without
+     * touching it. The same [seed] turns the same way again. Call it from any thread, but use each one from one only.
+     */
+    fun rehearse(yaw: Float, pitch: Float, seed: Long): RehearsedAim
+}
+
+/** An [Aim] that turns only its own [yaw] and [pitch], as far as [frame] moves its time on. */
+interface RehearsedAim : Aim {
+    val yaw: Float
+    val pitch: Float
+
+    /** Renders a frame that took [deltaTicks]. */
+    fun frame(deltaTicks: Float)
 }
 
 enum class AimPriority {
@@ -38,7 +53,16 @@ interface Aim : Lease {
     /** For a path, false again once [advance] starts the next node. */
     val atTarget: Boolean
 
+    /** The player's own mouse moved during a [BlackumAim] turn, which waits for it to stop before correcting. */
+    val yieldedToMouse: Boolean get() = false
+
     fun turnTo(yaw: Float, pitch: Float, params: RotationParams = RotationParams())
+
+    /**
+     * Moves the goal of the [turnTo] under way to [yaw] and [pitch] over the next tick instead of starting a new turn:
+     * a [BlackumAim] follows it like a moving target. Otherwise a [turnTo] with the last params.
+     */
+    fun pursue(yaw: Float, pitch: Float) = turnTo(yaw, pitch)
 
     /** Re-aimed every frame as the player moves. */
     fun turnToPoint(target: Vec3d, params: RotationParams = RotationParams())
@@ -102,6 +126,10 @@ data class RotationParams(
  * @property reactionTime median [ReactionMode.NORMAL] reaction.
  * @property targetRadius target half-width in blocks; drives flick time and miss correction. Unused for absolute turns.
  * @property hand per-player constants shared by every movement.
+ * @property turnWidth target width in degrees of an absolute turn, as [targetRadius] is for a point; null for half a
+ * degree. Never below four mouse steps.
+ * @property duration time of the turn's first flick in place of its Fitts time; [speed] does not apply. Null for Fitts.
+ * @property corrections false for one stroke per turn: no correction movements, a leftover is crept off while tracking.
  */
 data class BlackumAim(
     val speed: Float = 1f,
@@ -109,6 +137,9 @@ data class BlackumAim(
     val reactionTime: Duration = 150.milliseconds,
     val targetRadius: Float = 0.25f,
     val hand: AimHand = AimHand(),
+    val turnWidth: Float? = null,
+    val duration: Duration? = null,
+    val corrections: Boolean = true,
 )
 
 enum class ReactionMode {
@@ -117,6 +148,9 @@ enum class ReactionMode {
 
     /** Position known beforehand: 10-30 ms. */
     EXPECTED,
+
+    /** A turn the caller planned ahead, already under way: no delay. */
+    NONE,
 }
 
 /**

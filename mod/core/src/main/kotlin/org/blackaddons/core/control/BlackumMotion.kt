@@ -13,9 +13,8 @@ import kotlin.math.*
 import kotlin.time.DurationUnit
 
 /*
- * One Blackum target acquisition (see "Blackum Rotation Algorithm - Spec"): REACT, a Fitts-timed flick, up to three GAP
- * + CORRECT submovements, then TRACK. Motion plus [Tremor] snaps to mouse counts, so tremor below one count disappears,
- * like on a real sensor. DPI isn't modeled, the turn step carries sensitivity. Own motion is known from the motor
+ * Motion plus [Tremor] snaps to mouse counts, so tremor below one count disappears, like on a real sensor.
+ * DPI isn't modeled, the turn step carries sensitivity. Own motion is known from the motor
  * command, not seen late, so it drives the hand right away and the delayed view only corrects the rest: a strafe
  * reversal costs no visual delay. The source is public to read, but reusing it outside BlackAddons needs the team's
  * permission: see PERMISSIONS.md.
@@ -41,15 +40,18 @@ internal class BlackumMotion(private val params: BlackumAim, private val random:
     val reactTime = when (params.reaction) {
         ReactionMode.NORMAL -> RT_FLOOR + exp(ln(reactionSpread) + 0.25 * gauss())
         ReactionMode.EXPECTED -> uniform(0.010, 0.030)
+        ReactionMode.NONE -> 0.0
     }
+
+    private var timed = params.duration?.toDouble(DurationUnit.SECONDS)
     private var gapTime = 0.0
     private var corrections = 0
     private var sinceCorrection = 0.0
     private var refractory = refractoryDraw()
     private var move: Submovement? = null
 
-    /* The player took the mouse, so no pulling against them until the next plan. */
-    private var yielded = false
+    var yielded = false
+        private set
 
     private val history = PursuitBuffer()
     private var lastShownYaw = Double.NaN
@@ -90,7 +92,8 @@ internal class BlackumMotion(private val params: BlackumAim, private val random:
         stageTime += dt
         sinceCorrection += dt
         trackAimRate(dt, aimYaw, aimPitch)
-        val width = point?.let { angularWidth(it, eye) } ?: max(ABSOLUTE_WIDTH, 4.0 * step)
+        val width = point?.let { angularWidth(it, eye) }
+            ?: max(params.turnWidth?.toDouble() ?: ABSOLUTE_WIDTH, 4.0 * step)
 
         val (selfYaw, selfPitch) = point?.let { selfMotion(it, eye, eyeVelocity) } ?: (0.0 to 0.0)
         val selfSpeed = hypot(selfYaw, selfPitch)
@@ -135,36 +138,39 @@ internal class BlackumMotion(private val params: BlackumAim, private val random:
                 moveYaw = dy
                 movePitch = dp
                 if (stageTime >= current.total) {
-                    if (err > width / 2 && corrections < MAX_CORRECTIONS) enterGap() else enterTrack()
+                    val again = params.corrections || err > lostAt(width)
+                    if (err > width / 2 && corrections < MAX_CORRECTIONS && again) enterGap() else enterTrack()
                 }
             }
             Stage.GAP -> if (stageTime >= gapTime) {
                 when {
                     err > lostAt(width) -> planPrimary(errYaw, errPitch, width, step)
-                    err > deadzone / 2 -> planCorrection(errYaw, errPitch, err, width, step)
+                    err > deadzone / 2 && params.corrections -> planCorrection(errYaw, errPitch, err, width, step)
                     else -> enterTrack()
                 }
             }
             Stage.TRACK -> {
                 val closing = closingRate(gain * selfYaw, gain * selfPitch, errYaw, errPitch, err, cosPitch)
                 val returning = closing < 0 && err / -closing < RETURN_WINDOW
-                if (err > deadzone && sinceCorrection > refractory && !returning) enterGap()
+                val again = params.corrections || err > lostAt(width)
+                if (err > deadzone && sinceCorrection > refractory && !returning && again) enterGap()
             }
         }
 
         /*
          * Pull on the error the planned move won't remove. The flick is ballistic, and when far off, a new flick beats
-         * a slow creep.
+         * a slow creep. Without corrections the creep is all there is, still or not.
          */
         var pullYaw = 0.0
         var pullPitch = 0.0
-        if (moving > 0 && !yielded && stage != Stage.REACT && stage != Stage.PRIMARY) {
+        val creep = if (params.corrections) moving else 1.0
+        if (creep > 0 && !yielded && stage != Stage.REACT && stage != Stage.PRIMARY) {
             val (leftYaw, leftPitch) = move?.remaining() ?: (0.0 to 0.0)
             val restYaw = errYaw - leftYaw
             val restPitch = errPitch - leftPitch
             val rest = hypot(restYaw * cosPitch, restPitch)
             if (rest > deadzone / 2 && rest < lostAt(width)) {
-                val k = hand.positionGain * moving * (1 - deadzone / 2 / rest)
+                val k = hand.positionGain * creep * (1 - deadzone / 2 / rest)
                 pullYaw = k * restYaw
                 pullPitch = k * restPitch
                 if (selfSpeed > ADAPT_SPEED) adaptTo(dt, pullYaw, pullPitch, selfYaw, selfPitch, selfSpeed)
@@ -196,7 +202,9 @@ internal class BlackumMotion(private val params: BlackumAim, private val random:
         val difficulty = log2(ratio + 1)
         val fitts = (0.035 + 0.243 * difficulty) * (1 + 0.10 * abs(errPitch) / distance)
         val correctionBudget = CorrectionTable.expected(ratio, hand.endpointNoise.toDouble(), primaryGain) * (TC_MEAN + TGAP_MEAN)
-        val duration = max(MIN_PRIMARY, fitts - correctionBudget) * exp(0.10 * gauss()) / speed
+        val drawn = max(MIN_PRIMARY, fitts - correctionBudget) * exp(0.10 * gauss()) / speed
+        val duration = timed?.coerceAtLeast(MIN_PRIMARY) ?: drawn
+        timed = null
         plan(errYaw, errPitch, duration, primaryGain, (0.55 - 0.05 * difficulty).coerceIn(0.20, 0.55), step)
         corrections = 0
         sinceCorrection = 0.0

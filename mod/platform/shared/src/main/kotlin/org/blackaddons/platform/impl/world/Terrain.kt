@@ -48,6 +48,9 @@ internal object Terrain {
             damaging = pathType in DAMAGING,
             // Vanilla's path types only cover some of them, and webs and soul sand slow u down without one.
             slowing = pathType in SLOWING || block.speedFactor < 1f || block is WebBlock || block is PowderSnowBlock,
+            friction = block.friction,
+            speedFactor = block.speedFactor,
+            jumpFactor = block.jumpFactor,
         )
     }
 
