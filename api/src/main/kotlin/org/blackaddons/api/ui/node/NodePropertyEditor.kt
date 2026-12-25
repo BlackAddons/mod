@@ -82,8 +82,11 @@ internal class NodePropertyEditor(private val canvas: NodeCanvas) {
         listening?.let { property ->
             val node = listeningNode
             stopListening()
-            val binding = if (key.code == Keys.DELETE || key.code == Keys.BACKSPACE) InputBinding.NONE else InputBinding.keyboard(key.code)
-            if (node != null && key.code != Keys.ESCAPE) edit(node) { property.set(binding) }
+            val binding = when (key.code) {
+                Keys.ESCAPE, Keys.DELETE, Keys.BACKSPACE -> InputBinding.NONE
+                else -> InputBinding.keyboard(key.code)
+            }
+            if (node != null) edit(node) { property.set(binding) }
             return true
         }
         if (editNode != null) {

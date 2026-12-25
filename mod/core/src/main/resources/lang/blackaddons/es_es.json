@@ -2810,7 +2810,7 @@
     }
   },
   "widget": {
-    "slider_hint": "Ctrl + rueda para ajustar."
+    "slider_hint": "Ctrl + rueda para ajustar. Haz clic en el número para escribirlo."
   },
   "theme": {
     "midnight": "Medianoche",
@@ -3224,6 +3224,7 @@
       },
       "triggers": "Disparadores: %s",
       "triggered_by": "Lo activa: %s",
+      "trigger_key": "Tecla de activación: %s",
       "triggers_none": "Ninguno",
       "ungrouped": "Ninguno (Sin agrupar)",
       "unnamed": "Waypoint (%s)",
@@ -3442,6 +3443,7 @@
         "toast_title": "Título de la notificación",
         "tracer": "Trazador",
         "trigger": "Disparador",
+        "trigger_key": "Tecla de activación",
         "triggers": "Disparadores",
         "triggered_by": "Lo activa",
         "wait_for": "Esperar",

@@ -201,6 +201,7 @@ internal class FeatureCategoryTabController(
 
     override fun mouseClicked(mouse: MouseButtonInput): Boolean {
         if (overlaying()?.mouseClicked(mouse) == true) return true
+        if (drawnRows.firstNotNullOfOrNull { it.focused() }?.mouseClicked(mouse) == true) return true
         if (scroll.mouseClicked(mouse)) return true
         if (mouse.x !in lastX..(lastX + lastW) || mouse.y !in lastY..(lastY + lastH)) return false
 

@@ -33,7 +33,7 @@ internal object AlignSettings : FeatureExtension(Actions, group = "Experimental"
     val isDebuggerEnabled: Boolean get() = alignDebugger.value
 
     /** For ALIGN steps that don't have their own duration. */
-    val timeoutMs: Long get() = (alignTimeout.value * 1000.0).toLong()
+    val timeoutSeconds: Float get() = alignTimeout.value.toFloat()
 
     val mayFinishWhileMoving: Boolean get() = dontWaitForPerfectAlign.value
 

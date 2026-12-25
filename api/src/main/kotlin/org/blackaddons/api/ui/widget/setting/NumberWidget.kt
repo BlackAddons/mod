@@ -3,15 +3,17 @@ package org.blackaddons.api.ui.widget.setting
 import org.blackaddons.api.feature.settings.impl.NumberSetting
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Fonts
+import org.blackaddons.api.ui.theme.TextStyle
 import org.blackaddons.api.ui.theme.Theme
+import org.blackaddons.api.ui.theme.ThemeSlot
+import org.blackaddons.api.ui.widget.CharInput
+import org.blackaddons.api.ui.widget.KeyInput
 import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.ui.widget.MouseDragInput
 import org.blackaddons.api.ui.widget.MouseScrollInput
 import org.blackaddons.api.ui.widget.Slider
 import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.formatTrimmed
-import org.blackaddons.api.util.near
-import kotlin.math.abs
 import kotlin.math.round
 
 class NumberWidget(setting: NumberSetting) : SettingWidget(setting) {
@@ -25,7 +27,7 @@ class NumberWidget(setting: NumberSetting) : SettingWidget(setting) {
     override val naturalWidth: Float
         get() = (MIN_TRACK_WIDTH + valueAreaW).coerceAtMost(MAX_TRACK_WIDTH)
 
-    override val inputHint: String get() = I18n.trOr("blackaddons.widget.slider_hint", "Ctrl + scroll to adjust.")
+    override val inputHint: String get() = I18n.trOr("blackaddons.widget.slider_hint", "Ctrl + scroll to adjust. Click the number to type it.")
 
     // The setting stays the source of truth, synced each frame.
     private val slider = Slider(num.min, num.max, num.value, num.step) { num.value = it }
@@ -48,48 +50,30 @@ class NumberWidget(setting: NumberSetting) : SettingWidget(setting) {
         slider.render(x, y, sliderW, Theme.SETTING_ROW_HEIGHT, mouseX, mouseY)
 
         // Right-aligned so it grows leftward.
-        val valueText = formatValue(num.value)
-        val valueW = Render.textWidth(valueText, Theme.FONT_SMALL, Fonts.medium)
-        Render.text(
-            valueText,
-            x + widgetWidth - VALUE_RIGHT_PAD - valueW,
-            Render.centerY(y, Theme.SETTING_ROW_HEIGHT, Theme.FONT_SMALL, Fonts.medium),
-            Theme.FONT_SMALL, if (num.isUnsafe) Theme.DANGER else Theme.TEXT_SECONDARY, Fonts.medium,
-        )
+        val style = if (num.isUnsafe) UNSAFE_STYLE else TextStyle.SMALL_SECONDARY_MEDIUM
+        val number = if (num.step >= 1.0) round(num.value).toInt().toString() else num.value.formatTrimmed()
+        val ty = Render.centerY(y, Theme.SETTING_ROW_HEIGHT, style)
+        val unitX = x + widgetWidth - VALUE_RIGHT_PAD - Render.textWidth(unit, style)
+        Render.text(unit, unitX, ty, style)
+        slider.renderValue(number, unitX - Render.textWidth(number, style), ty, style, growLeft = true)
     }
 
-    private fun formatValue(value: Double): String {
-        val rounded = if (num.step >= 1.0) round(value).toInt().toString() else value.formatTrimmed()
-        return if (num.unit.isNotEmpty()) "$rounded ${num.unit}" else rounded
-    }
+    private val unit: String get() = if (num.unit.isEmpty()) "" else " ${num.unit}"
 
-    /** Widest displayable value; exact in the monospace font. */
-    private fun reservedValueWidth(): Float {
-        val intDigits = maxOf(abs(num.min), abs(num.max)).toLong().toString().length
-        val places = decimals()
-        val sample = buildString {
-            if (num.min < 0.0) append('-')
-            repeat(intDigits) { append('0') }
-            if (places > 0) {
-                append('.')
-                repeat(places) { append('0') }
-            }
-            if (num.unit.isNotEmpty()) append(' ').append(num.unit)
+    private fun reservedValueWidth(): Float =
+        Render.textWidth(slider.widestNumber() + unit, Theme.FONT_SMALL, Fonts.medium)
+
+    override var focused: Boolean
+        get() = slider.focused
+        set(value) {
+            slider.focused = value
         }
-        return Render.textWidth(sample, Theme.FONT_SMALL, Fonts.medium)
-    }
 
-    /** What the step needs, capped at what [formatValue] prints. */
-    private fun decimals(): Int {
-        if (num.step >= 1.0) return 0
-        var places = 0
-        var scaled = num.step
-        while (places < MAX_DECIMALS && !scaled.near(round(scaled))) {
-            scaled *= 10.0
-            places++
-        }
-        return places
-    }
+    override fun keyPressed(key: KeyInput): Boolean =
+        slider.keyPressed(key)
+
+    override fun charTyped(typed: CharInput): Boolean =
+        slider.charTyped(typed)
 
     override fun mouseClicked(mouse: MouseButtonInput): Boolean =
         slider.mouseClicked(mouse)
@@ -104,14 +88,13 @@ class NumberWidget(setting: NumberSetting) : SettingWidget(setting) {
         slider.mouseScrolled(wheel)
 
     private companion object {
+        val UNSAFE_STYLE = TextStyle(Theme.FONT_SMALL, ThemeSlot.DANGER, Fonts.medium)
+
         const val VALUE_GAP = 8f
         const val VALUE_RIGHT_PAD = 2f
         const val MIN_TRACK_WIDTH = 140f
 
         /** Cap so one long unit can't stretch the column. */
         const val MAX_TRACK_WIDTH = 320f
-
-        /** [formatValue] prints `%.2f`. */
-        const val MAX_DECIMALS = 2
     }
 }

@@ -94,6 +94,12 @@ internal object ActionGraphProperties {
                 NodeRows.Flag("gui_exit", actionTr("waypoint.trigger.gui_exit", "GUI Exit"), { action.triggerOnGuiExit }) { attach(); action.triggerOnGuiExit = it },
             ),
         )
+        add(
+            NodeProperty.Binding(
+                prop("trigger_key", "Trigger key"), { action.triggerKey }, { attach(); action.triggerKey = it },
+                ::bindingLabel, actionTr("shortcut.press_key", "Press a key / click..."),
+            ),
+        )
         choice(prop("triggered_by", "Triggered by"), TriggeredBy.entries.map { it.translatedName }, { action.triggeredBy.ordinal }) {
             attach()
             action.triggeredBy = TriggeredBy.entries[it]

@@ -1,6 +1,7 @@
 package org.blackaddons.core.ui.screen.actions.modals
 
 import org.blackaddons.api.Platform
+import org.blackaddons.api.input.InputBinding
 import org.blackaddons.api.ui.layout.Align
 import org.blackaddons.api.ui.layout.LayoutBuilder
 import org.blackaddons.api.ui.render.Render
@@ -17,6 +18,7 @@ import org.blackaddons.api.util.formatDecimals
 import org.blackaddons.api.world.Box3d
 import org.blackaddons.core.actions.*
 import org.blackaddons.core.ui.screen.actions.actionTr
+import org.blackaddons.core.ui.screen.actions.fields.BindingButton
 import org.blackaddons.core.ui.screen.actions.fields.GroupPicker
 import org.blackaddons.core.ui.screen.actions.fields.labelledSlider
 import org.blackaddons.core.ui.screen.actions.translatedName
@@ -66,12 +68,16 @@ internal class WaypointModal(
         selectedIndex = (trigger?.triggeredBy ?: TriggeredBy.ME).ordinal
     }
 
+    private val triggerKeyButton = widgets.add(
+        BindingButton(trigger?.triggerKey ?: InputBinding.NONE) { actionTr("waypoint.trigger_key", "Trigger Key: %s", it) },
+    )
+
     private val xInput = TextInput(placeholder = "X").apply { text = waypoint.x.formatDecimals(2) }
     private val yInput = TextInput(placeholder = "Y").apply { text = waypoint.y.formatDecimals(2) }
     private val zInput = TextInput(placeholder = "Z").apply { text = waypoint.z.formatDecimals(2) }
 
-    private val radiusSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radius, step = 0.01)
-    private val radiusZSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radiusZ ?: waypoint.radius, step = 0.01)
+    private val radiusSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radius, step = 0.005)
+    private val radiusZSlider = Slider(min = 0.01, max = 10.0, value = waypoint.radiusZ ?: waypoint.radius, step = 0.005)
     private val heightSlider = Slider(min = 0.01, max = 20.0, value = waypoint.height, step = 0.01)
     private val cooldownSlider = Slider(min = 0.0, max = 60.0, value = waypoint.reuseCooldownSeconds.toDouble(), step = 0.1)
 
@@ -167,13 +173,9 @@ internal class WaypointModal(
         }
         if (shape == WaypointShape.BOX) {
             thirds(formW) { colW ->
-                labelledSlider(actionTr("size_x", "Size X"), (radiusSlider.value * 2).formatDecimals(2), colW) { cx, cy ->
-                    radiusSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-                }
-                labelledSlider(actionTr("size_z", "Size Z"), (radiusZSlider.value * 2).formatDecimals(2), colW) { cx, cy ->
-                    radiusZSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-                }
-                height(colW, mouseX, mouseY)
+                labelledSlider(actionTr("size_x", "Size X"), radiusSlider, colW, mouseX, mouseY, scale = 2.0)
+                labelledSlider(actionTr("size_z", "Size Z"), radiusZSlider, colW, mouseX, mouseY, scale = 2.0)
+                labelledSlider(actionTr("height", "Height"), heightSlider, colW, mouseX, mouseY)
             }
             row(spacing = Theme.PADDING_SMALL, align = Align.CENTER, width = formW) {
                 val colW = (formW - Theme.PADDING_SMALL * 2f) / 3f
@@ -183,10 +185,8 @@ internal class WaypointModal(
             }
         } else {
             thirds(formW) { colW ->
-                labelledSlider(actionTr("radius", "Radius"), radiusSlider.value.formatDecimals(2), colW) { cx, cy ->
-                    radiusSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-                }
-                height(colW, mouseX, mouseY)
+                labelledSlider(actionTr("radius", "Radius"), radiusSlider, colW, mouseX, mouseY)
+                labelledSlider(actionTr("height", "Height"), heightSlider, colW, mouseX, mouseY)
                 cooldown(colW, mouseX, mouseY)
             }
         }
@@ -214,6 +214,7 @@ internal class WaypointModal(
             cell(colW, 22f) { cx, cy -> triggersDropdown.render(cx, cy, colW, 22f, mouseX, mouseY) }
             cell(colW, 22f) { cx, cy -> triggeredByDropdown.render(cx, cy, colW, 22f, mouseX, mouseY) }
         }
+        cell(formW, 22f) { cx, cy -> triggerKeyButton.render(cx, cy, formW, 22f, mouseX, mouseY) }
     }
 
     private fun LayoutBuilder.thirds(formW: Float, block: LayoutBuilder.(Float) -> Unit) {
@@ -222,15 +223,8 @@ internal class WaypointModal(
         }
     }
 
-    private fun LayoutBuilder.height(colW: Float, mouseX: Float, mouseY: Float) =
-        labelledSlider(actionTr("height", "Height"), heightSlider.value.formatDecimals(2), colW) { cx, cy ->
-            heightSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-        }
-
     private fun LayoutBuilder.cooldown(colW: Float, mouseX: Float, mouseY: Float) =
-        labelledSlider(actionTr("cooldown_label", "Cooldown"), "${cooldownSlider.value.formatDecimals(1)}s", colW) { cx, cy ->
-            cooldownSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-        }
+        labelledSlider("${actionTr("cooldown_label", "Cooldown")}: %ss", cooldownSlider, colW, mouseX, mouseY, decimals = 1)
 
     override fun renderOverlays(mouseX: Float, mouseY: Float) {
         group.renderOverlay(mouseX, mouseY)
@@ -260,6 +254,7 @@ internal class WaypointModal(
             action.triggerOnEntry = ENTRY in triggersDropdown.selectedIds
             action.triggerOnExit = EXIT in triggersDropdown.selectedIds
             action.triggerOnGuiExit = GUI_EXIT in triggersDropdown.selectedIds
+            action.triggerKey = triggerKeyButton.binding
             action.triggeredBy = TriggeredBy.entries[triggeredByDropdown.selectedIndex]
             feedback.writeTo(action)
             action.actions.clear()

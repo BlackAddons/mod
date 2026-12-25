@@ -2810,7 +2810,7 @@
     }
   },
   "widget": {
-    "slider_hint": "Ctrl + scroll to adjust."
+    "slider_hint": "Ctrl + scroll to adjust. Click the number to type it."
   },
   "theme": {
     "midnight": "Midnight",
@@ -3224,6 +3224,7 @@
       },
       "triggers": "Triggers: %s",
       "triggered_by": "Triggered by: %s",
+      "trigger_key": "Trigger Key: %s",
       "triggers_none": "None",
       "ungrouped": "None (Ungrouped)",
       "unnamed": "Waypoint (%s)",
@@ -3442,6 +3443,7 @@
         "toast_title": "Toast title",
         "tracer": "Tracer",
         "trigger": "Trigger",
+        "trigger_key": "Trigger key",
         "triggers": "Triggers",
         "triggered_by": "Triggered by",
         "wait_for": "Wait for",

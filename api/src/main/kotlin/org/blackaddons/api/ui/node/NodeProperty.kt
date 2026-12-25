@@ -57,7 +57,7 @@ sealed class NodeProperty(val label: String) {
     /** RGB, picked in a popover. */
     class Swatch(label: String, val get: () -> Int, val set: (Int) -> Unit) : NodeProperty(label)
 
-    /** Click, then press a key/button; Delete clears, Escape cancels. */
+    /** Click, then press a key/button; Escape or Delete clears. */
     class Binding(
         label: String,
         val get: () -> InputBinding,

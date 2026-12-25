@@ -2,13 +2,18 @@ package org.blackaddons.core.actions.handlers
 import org.blackaddons.api.Platform
 import org.blackaddons.api.event.ClientTickEvent
 import org.blackaddons.api.event.EventBus
+import org.blackaddons.api.event.input.KeyInputEvent
+import org.blackaddons.api.event.input.MouseClickEvent
 import org.blackaddons.api.event.render.RenderWorldEvent
 import org.blackaddons.api.event.subscribe
 import org.blackaddons.api.event.world.EntitySnapshot
 import org.blackaddons.api.event.world.GuiEvent
+import org.blackaddons.api.input.InputType
 import org.blackaddons.api.util.Uuids
+import org.blackaddons.api.world.Vec3d
 import org.blackaddons.core.actions.ActionStorage
 import org.blackaddons.core.actions.WaitMode
+import org.blackaddons.core.actions.WaypointAction
 import org.blackaddons.core.actions.WaypointDefinition
 import org.blackaddons.core.actions.WaypointShape
 import org.blackaddons.core.actions.execution.ActionRunner
@@ -17,6 +22,8 @@ import org.blackaddons.core.render.WorldRenderPrefs
 import java.awt.Color
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -24,15 +31,18 @@ internal object WaypointActionHandler {
     private const val OTHERS_RANGE = 128.0
 
     private var playerInsideState = HashMap<Pair<UUID, String>, Boolean>()
+    private var lastPos: Vec3d? = null
     private val lastTriggerTimes = mutableMapOf<Pair<UUID, String>, TimeSource.Monotonic.ValueTimeMark>()
 
     fun init() {
         EventBus.subscribe<ClientTickEvent.Post> { onTick() }
         EventBus.subscribe<RenderWorldEvent> { onRenderWorld() }
-        EventBus.subscribe<GuiEvent.Close> { onGuiClose() }
+        EventBus.subscribe<GuiEvent.Close> { triggerStandingIn { it.triggerOnGuiExit } }
+        EventBus.subscribe<KeyInputEvent> { if (event.isPress && !event.synthetic) onPress(InputType.KEYBOARD, event.key) }
+        EventBus.subscribe<MouseClickEvent> { if (event.isPress) onPress(InputType.MOUSE, event.button) }
     }
 
-    private fun onTick() {
+    internal fun onTick() {
         if (!Platform.player.isInGame) {
             playerInsideState.clear()
             return
@@ -42,6 +52,7 @@ internal object WaypointActionHandler {
         val py = Platform.player.y
         val pz = Platform.player.z
         val self = Platform.player.name.orEmpty()
+        triggerPassed(self)
         val others = if (ActionStorage.waypoints.any { it.watchesOthers && isWaypointActive(it) }) otherPlayers(px, py, pz) else emptyList()
 
         val seen = HashMap<Pair<UUID, String>, Boolean>()
@@ -73,7 +84,53 @@ internal object WaypointActionHandler {
         val inside = isInside(wp, x, y, z)
         seen[key] = inside
         val before = playerInsideState[key] ?: return
-        if (before != inside) triggerActions(wp, player, name, isEntry = inside, isExit = !inside, isGuiExit = false)
+        if (before != inside) triggerActions(wp, player, name) { if (inside) it.triggerOnEntry else it.triggerOnExit }
+    }
+
+    private fun triggerPassed(name: String) {
+        val from = Platform.player.moveStart
+        val to = Platform.player.pos
+        if (to == lastPos) return
+        lastPos = to
+        ActionStorage.waypoints
+            .filter { isWaypointActive(it) && playerInsideState[it.id to name] == false && !isInside(it, to.x, to.y, to.z) }
+            .mapNotNull { wp -> firstTouch(wp, from, to)?.let { wp to it } }
+            .sortedBy { it.second }
+            .forEach { (wp, _) -> triggerActions(wp, null, name) { it.triggerOnEntry || it.triggerOnExit } }
+    }
+
+    private fun firstTouch(wp: WaypointDefinition, from: Vec3d, to: Vec3d): Double? {
+        var enter = 0.0
+        var leave = 1.0
+        fun clip(start: Double, delta: Double, min: Double, max: Double) {
+            if (delta == 0.0) {
+                if (start !in min..max) enter = Double.POSITIVE_INFINITY
+                return
+            }
+            val toMin = (min - start) / delta
+            val toMax = (max - start) / delta
+            enter = maxOf(enter, minOf(toMin, toMax))
+            leave = minOf(leave, maxOf(toMin, toMax))
+        }
+
+        val x = from.x - wp.x
+        val z = from.z - wp.z
+        val dx = to.x - from.x
+        val dz = to.z - from.z
+        val length = hypot(dx, dz)
+        clip(from.y - wp.y, to.y - from.y, 0.0, wp.height)
+        if (wp.shape == WaypointShape.BOX) {
+            clip(x, dx, -wp.radius, wp.radius)
+            clip(z, dz, -wp.halfZ, wp.halfZ)
+        } else if (length == 0.0) {
+            clip(hypot(x, z), 0.0, 0.0, wp.radius)
+        } else {
+            val aside = (x * dz - z * dx) / length
+            if (abs(aside) > wp.radius) return null
+            val halfChord = sqrt(wp.radius * wp.radius - aside * aside)
+            clip((x * dx + z * dz) / length, length, -halfChord, halfChord)
+        }
+        return enter.takeIf { it <= leave }
     }
 
     private fun otherPlayers(x: Double, y: Double, z: Double): List<EntitySnapshot> {
@@ -82,7 +139,11 @@ internal object WaypointActionHandler {
             .filter { it.isPlayer && it.uuid != self && Uuids.isAccount(it.uuid) }
     }
 
-    private fun onGuiClose() {
+    internal fun onPress(type: InputType, code: Int) {
+        if (!Platform.screenHost.anyScreenOpen) triggerStandingIn { it.triggerKey.matches(type, code) }
+    }
+
+    private fun triggerStandingIn(fires: (WaypointAction) -> Boolean) {
         if (!Platform.player.isInGame) return
 
         val px = Platform.player.x
@@ -92,9 +153,7 @@ internal object WaypointActionHandler {
 
         for (wp in ActionStorage.waypoints) {
             if (!isWaypointActive(wp)) continue
-            if (isInside(wp, px, py, pz)) {
-                triggerActions(wp, null, self, isEntry = false, isExit = false, isGuiExit = true)
-            }
+            if (isInside(wp, px, py, pz)) triggerActions(wp, null, self, fires)
         }
     }
 
@@ -115,17 +174,14 @@ internal object WaypointActionHandler {
         }
     }
 
-    private fun triggerActions(wp: WaypointDefinition, player: String?, name: String, isEntry: Boolean, isExit: Boolean, isGuiExit: Boolean) {
+    private fun triggerActions(wp: WaypointDefinition, player: String?, name: String, fires: (WaypointAction) -> Boolean) {
         val key = wp.id to name
         if (isOnCooldown(wp, key)) return
 
         var triggeredAny = false
         var queuedActions = false
         for (action in wp.actions) {
-            if (!action.enabled || !action.triggeredBy.allows(player)) continue
-            if (isEntry && !action.triggerOnEntry) continue
-            if (isExit && !action.triggerOnExit) continue
-            if (isGuiExit && !action.triggerOnGuiExit) continue
+            if (!action.enabled || !action.triggeredBy.allows(player) || !fires(action)) continue
             triggeredAny = true
 
             if (ActionRunner.run(

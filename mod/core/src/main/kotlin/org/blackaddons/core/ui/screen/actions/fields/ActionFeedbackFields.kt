@@ -96,12 +96,8 @@ internal class ActionFeedbackFields {
         }
         row(spacing = Theme.PADDING_SMALL, align = Align.CENTER, width = formW) {
             val colW = (formW - Theme.PADDING_SMALL) / 2f
-            labelledSlider(actionTr("feedback.volume", "Volume"), volumeSlider.value.formatDecimals(2), colW) { cx, cy ->
-                volumeSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-            }
-            labelledSlider(actionTr("feedback.pitch", "Pitch"), pitchSlider.value.formatDecimals(2), colW) { cx, cy ->
-                pitchSlider.render(cx, cy, colW, 16f, mouseX, mouseY)
-            }
+            labelledSlider(actionTr("feedback.volume", "Volume"), volumeSlider, colW, mouseX, mouseY)
+            labelledSlider(actionTr("feedback.pitch", "Pitch"), pitchSlider, colW, mouseX, mouseY)
         }
 
         text(actionTr("feedback.screen_title", "Screen Title:"), TextStyle.SMALL_MUTED_MEDIUM)
@@ -110,8 +106,7 @@ internal class ActionFeedbackFields {
         text(actionTr("feedback.screen_subtitle", "Screen Subtitle:"), TextStyle.SMALL_MUTED_MEDIUM)
         cell(formW, 22f) { cx, cy -> subtitleInput.render(cx, cy, formW, 22f, mouseX, mouseY) }
 
-        text(actionTr("feedback.title_duration", "Title Duration: %ss", titleDurationSlider.value.formatDecimals(1)), TextStyle.SMALL_MUTED_MEDIUM)
-        cell(formW, 16f) { cx, cy -> titleDurationSlider.render(cx, cy, formW, 16f, mouseX, mouseY) }
+        labelledSlider(actionTr("feedback.title_duration", "Title Duration: %ss"), titleDurationSlider, formW, mouseX, mouseY, decimals = 1)
 
         text(actionTr("feedback.notification", "Notification:"), TextStyle.SMALL_MUTED_MEDIUM)
         row(spacing = Theme.PADDING_SMALL, align = Align.CENTER, width = formW) {
@@ -131,9 +126,22 @@ internal class ActionFeedbackFields {
     }
 }
 
-internal fun LayoutBuilder.labelledSlider(label: String, value: String, w: Float, draw: (Float, Float) -> Unit) {
-    cell(w, 28f) { cx, cy ->
-        Render.text("$label: $value", cx, cy, TextStyle.SMALL_MUTED_MEDIUM)
-        draw(cx, cy + 12f)
+internal fun LayoutBuilder.labelledSlider(
+    label: String,
+    slider: Slider,
+    w: Float,
+    mouseX: Float,
+    mouseY: Float,
+    scale: Double = 1.0,
+    decimals: Int = 2,
+) {
+    cell(w, 30f) { cx, cy ->
+        val style = TextStyle.SMALL_MUTED_MEDIUM
+        val before = if ("%s" in label) label.substringBefore("%s") else "$label: "
+        val numberX = cx + Render.textWidth(before, style)
+        Render.text(before, cx, cy, style)
+        val numberW = slider.renderValue((slider.value * scale).formatDecimals(decimals), numberX, cy, style, scale)
+        Render.text(label.substringAfter("%s", ""), numberX + numberW, cy, style)
+        slider.render(cx, cy + 14f, w, 16f, mouseX, mouseY)
     }
 }

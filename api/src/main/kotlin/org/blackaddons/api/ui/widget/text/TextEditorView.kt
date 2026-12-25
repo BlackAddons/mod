@@ -18,6 +18,9 @@ internal class TextEditorView {
     var scrollX = 0f
         private set
 
+    var contentW = 0f
+        private set
+
     private val selectionFrom = Animation(0f, Theme.ANIM_TEXT.toLong())
     private val selectionTo = Animation(0f, Theme.ANIM_TEXT.toLong())
     private val selectionAlpha = Animation(0f, Theme.ANIM_TEXT.toLong())
@@ -53,6 +56,7 @@ internal class TextEditorView {
 
         val widths = widths(buffer, cursor, from, to, size, font, animated = true, maskChar = maskChar)
         caretX = widths.caret
+        contentW = widths.total
         // Nothing selected collapses the highlight into the caret.
         selectionFrom.animateTo(if (selected) widths.from else widths.caret)
         selectionTo.animateTo(if (selected) widths.to else widths.caret)
@@ -104,7 +108,7 @@ internal class TextEditorView {
             charX += w * factor
         }
 
-        if (!caretHidden) Render.rect(originX + caretX, ty, 1f, lineHeight, textColor)
+        if (!caretHidden) Render.rect(originX + caretX, ty, CARET_W, lineHeight, textColor)
     }
 
     fun cursorFromClick(buffer: TextBuffer, mx: Float, textStartX: Float, size: Number, font: Font, maskChar: Char? = null): Int {
@@ -154,7 +158,9 @@ internal class TextEditorView {
         return Widths(caretW, fromW, toW, total)
     }
 
-    private companion object {
-        val ZWSP = Char(0x200B).toString()
+    companion object {
+        const val CARET_W = 1f
+
+        private val ZWSP = Char(0x200B).toString()
     }
 }

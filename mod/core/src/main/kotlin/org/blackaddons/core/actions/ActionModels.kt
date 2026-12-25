@@ -245,6 +245,7 @@ internal data class WaypointAction(
     var triggerOnEntry: Boolean = true,
     var triggerOnExit: Boolean = false,
     var triggerOnGuiExit: Boolean = false,
+    var triggerKey: InputBinding = InputBinding.NONE,
     var triggeredBy: TriggeredBy = TriggeredBy.ME,
     override var soundId: String = "",
     override var volume: Float = 1.0f,

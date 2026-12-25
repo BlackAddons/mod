@@ -21,6 +21,9 @@ interface PlayerHost {
 
     val pos: Vec3d get() = Vec3d(x, y, z)
 
+    /** Where this tick's move started. A teleport resets it. */
+    val moveStart: Vec3d get() = pos
+
     /** Where rays, reach and aim are measured from. Default assumes standing. */
     val eyePos: Vec3d get() = Vec3d(x, y + STANDING_EYE_HEIGHT, z)
 

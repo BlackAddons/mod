@@ -14,6 +14,7 @@ import org.blackaddons.api.player.*
 import org.blackaddons.api.world.Vec3d
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.seconds
 
 /** State and engines behind the cheat steps ([CheatStep]). */
 object CheatActionStepHandler {
@@ -117,13 +118,12 @@ object CheatActionStepHandler {
             return
         }
         val target = if (step.useCoordinates) Vec3d(step.targetX, 0.0, step.targetZ) else context.waypoint ?: return
-        val timeoutMs = if (step.durationSeconds > 0f) (step.durationSeconds * 1000f).toLong() else AlignSettings.timeoutMs
         resetHeldInteractions()
         WalkEngine.cancel()
         AlignEngine.start(
             target.x,
             target.z,
-            timeoutMs,
+            step.timeoutSeconds.toDouble().seconds.inWholeMilliseconds,
             step.lookAfterAlign,
             step.useLookAfterCoords,
             step.alignPostYaw,

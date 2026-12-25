@@ -12,6 +12,7 @@ import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.ui.widget.*
 import org.blackaddons.api.util.graphemes
+import java.awt.Color
 
 /**
  * The toolkit's text field: a [TextEditor] in a box with focus, [placeholder] and a fixed [prefix] (not part
@@ -109,7 +110,11 @@ class TextInput(
             }
         }
 
+    internal var boxed = true
+    internal var alignRight = false
+
     private val bounds = Rect()
+    private var textX = 0f
     private var dragging = false
 
     override fun draw(x: Float, y: Float) = render(x, y, width, height, UiMouse.x, UiMouse.y)
@@ -122,21 +127,22 @@ class TextInput(
             focused -> Theme.ACCENT
             else -> Theme.BORDER
         }
-        Render.rect(x, y, w, h, Theme.SURFACE.withAlpha(80), Theme.RADIUS_SMALL)
-        Render.rect(x, y + h - 1f, w, 1f, border)
+        if (boxed) drawBox(x, y, w, h, border)
 
+        val padding = if (boxed) Theme.PADDING else Theme.PADDING_SMALL
         val ty = Render.centerY(y, h, fontSize, font)
-        var textX = x + Theme.PADDING
+        textX = x + padding
         if (prefix.isNotEmpty()) {
             Render.text(prefix, textX, ty, fontSize, Theme.TEXT_PRIMARY, font)
             textX += Render.textWidth(prefix, fontSize, font)
         }
 
         val eyeW = if (hasEyeToggle) 20f else 0f
-        val limitW = maxOf(0f, x + w - Theme.PADDING - textX - eyeW)
+        val limitW = maxOf(0f, x + w - padding - textX - eyeW)
         editor.updateLayout(limitW, fontSize, font)
 
-        Render.pushScissor(textX, y, limitW, h)
+        Render.pushScissor(textX, y, limitW + TextEditorView.CARET_W, h)
+        if (alignRight) textX += (limitW - editor.contentW).coerceAtLeast(0f)
         if (focused) {
             editor.draw(
                 x = textX, ty = ty, fontSize = fontSize, font = font,
@@ -169,11 +175,8 @@ class TextInput(
         suggestionList.refresh(text, focused, x, y, maxOf(w, suggestionMinWidth), h)
     }
 
-    private fun cursorFromClick(mouseX: Float): Int {
-        val prefixW = if (prefix.isEmpty()) 0f else Render.textWidth(prefix, fontSize, font)
-        val textStartX = bounds.x + Theme.PADDING + prefixW - editor.scrollX
-        return editor.cursorFromClick(mouseX, textStartX, fontSize, font).coerceIn(0, editor.length)
-    }
+    private fun cursorFromClick(mouseX: Float): Int =
+        editor.cursorFromClick(mouseX, textX - editor.scrollX, fontSize, font).coerceIn(0, editor.length)
 
     fun contains(mx: Float, my: Float) = bounds.has(mx, my)
 
@@ -217,9 +220,7 @@ class TextInput(
             focused = true
             dragging = true
             if (wasFocused) {
-                val prefixW = if (prefix.isEmpty()) 0f else Render.textWidth(prefix, fontSize, font)
-                val textStartX = bounds.x + Theme.PADDING + prefixW - editor.scrollX
-                editor.cursorFromClick(mouse.x, textStartX, fontSize, font).let { pos ->
+                cursorFromClick(mouse.x).let { pos ->
                     editor.cursor = pos
                     editor.anchor = pos
                 }
@@ -305,5 +306,12 @@ class TextInput(
         focused = false
         suggestionList.undismiss()
         clearBounds()
+    }
+
+    internal companion object {
+        fun drawBox(x: Float, y: Float, w: Float, h: Float, border: Color, open: Float = 1f) {
+            Render.rect(x, y, w, h, Theme.SURFACE.withAlpha((80 * open).toInt()), Theme.RADIUS_SMALL)
+            Render.rect(centered(x, w, w * open), y + h - 1f, w * open, 1f, border)
+        }
     }
 }

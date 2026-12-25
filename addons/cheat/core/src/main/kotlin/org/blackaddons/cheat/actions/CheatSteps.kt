@@ -194,7 +194,13 @@ object AlignStep : CheatStep<AlignStep.Params>("ALIGN") {
         var alignLookAtZ: Double = 0.0,
         /** Null means use the Align setting. */
         var dontWaitForPerfectAlign: Boolean? = null,
-    )
+    ) {
+        var timeoutSeconds: Float
+            get() = if (durationSeconds > 0f) durationSeconds else AlignSettings.timeoutSeconds
+            set(value) {
+                durationSeconds = if (value == AlignSettings.timeoutSeconds) 0f else value
+            }
+    }
 
     override val displayName: String get() = tr("step_type.align", "Align")
     override val category: StepCategory get() = StepCategory.MOVEMENT
@@ -210,6 +216,7 @@ object AlignStep : CheatStep<AlignStep.Params>("ALIGN") {
         toggle(prop("use_coordinates", "Use coordinates"), params::useCoordinates)
         if (params.useCoordinates) coordinates(params::targetX, null, params::targetZ)
         toggle(prop("perfect_align", "Don't wait for perfect align"), { params.dontWaitForPerfectAlign ?: false }) { params.dontWaitForPerfectAlign = it }
+        number(prop("timeout", "Timeout"), params::timeoutSeconds, 0.5, min = 0.5, decimals = 1)
         toggle(prop("look_after", "Look after align"), params::lookAfterAlign)
         if (!params.lookAfterAlign) return@nodeProperties
         toggle(prop("look_coordinates", "Look at coordinates"), params::useLookAfterCoords)

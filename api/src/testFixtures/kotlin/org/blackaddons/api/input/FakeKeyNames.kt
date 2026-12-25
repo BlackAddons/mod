@@ -7,6 +7,7 @@ object FakeKeyNames : KeyNames {
         "key.keyboard.f" to 70,
         "key.keyboard.g" to 71,
         "key.keyboard.escape" to 256,
+        "key.keyboard.enter" to 257,
         "key.keyboard.v" to 25,
         "key.keyboard.backspace" to 259,
         "key.keyboard.delete" to 261,

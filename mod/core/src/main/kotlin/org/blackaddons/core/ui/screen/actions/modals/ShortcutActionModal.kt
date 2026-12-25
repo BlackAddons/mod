@@ -2,8 +2,6 @@ package org.blackaddons.core.ui.screen.actions.modals
 import org.blackaddons.api.Platform
 import org.blackaddons.api.input.InputBinding
 import org.blackaddons.api.input.InputType
-import org.blackaddons.api.input.Keys
-import org.blackaddons.api.ui.layout.Align
 import org.blackaddons.api.ui.layout.column
 import org.blackaddons.api.ui.screen.ModalPanel
 import org.blackaddons.api.ui.screen.UiManager
@@ -12,8 +10,6 @@ import org.blackaddons.api.ui.theme.Theme
 import org.blackaddons.api.ui.toast.ToastKind
 import org.blackaddons.api.ui.toast.Toasts
 import org.blackaddons.api.ui.widget.Button
-import org.blackaddons.api.ui.widget.KeyInput
-import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.ui.widget.text.TextInput
 import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.cleanCommand
@@ -22,6 +18,7 @@ import org.blackaddons.core.actions.ActionStorage
 import org.blackaddons.core.actions.ShortcutAction
 import org.blackaddons.core.actions.steps.SendMessageStep
 import org.blackaddons.core.ui.screen.actions.actionTr
+import org.blackaddons.core.ui.screen.actions.fields.BindingButton
 import org.blackaddons.core.ui.screen.actions.fields.GroupPicker
 
 internal class ShortcutActionModal(
@@ -47,19 +44,7 @@ internal class ShortcutActionModal(
 
     private val group = GroupPicker(widgets, ActionStorage.shortcutGroups, shortcut.groupId)
 
-    private var currentKey = shortcut.key
-    private var isListeningKey = false
-
-    private val keybindButton = widgets.add(Button("") {
-        isListeningKey = true
-        updateKeybindLabel()
-    })
-
-    private val unbindButton = widgets.add(Button(actionTr("shortcut.unbind", "Unbind")) {
-        currentKey = InputBinding.NONE
-        isListeningKey = false
-        updateKeybindLabel()
-    })
+    private val keybindButton = widgets.add(BindingButton(shortcut.key) { actionTr("shortcut.keybind", "Keybind: %s", it) })
 
     private val quickCommandInput = widgets.add(TextInput(placeholder = actionTr("shortcut.quick_command_placeholder", "Quick Command (e.g. /warp forge)")).apply {
         text = shortcut.actions.firstNotNullOfOrNull { it.paramsOf(SendMessageStep) }?.message ?: ""
@@ -78,19 +63,11 @@ internal class ShortcutActionModal(
     }).apply { accent = true }
 
     init {
-        updateKeybindLabel()
         updateStepsLabel()
     }
 
     private fun updateStepsLabel() {
         stepsButton.label = actionTr("configure_steps", "Configure Action Steps (%s)", I18n.steps(shortcut.actions.size))
-    }
-
-    private fun keyLabel(): String =
-        if (isListeningKey) actionTr("shortcut.press_key", "Press a key / click...") else bindingLabel(currentKey)
-
-    private fun updateKeybindLabel() {
-        keybindButton.label = actionTr("shortcut.keybind", "Keybind: %s", keyLabel())
     }
 
     private fun syncQuickCommand() {
@@ -113,7 +90,7 @@ internal class ShortcutActionModal(
             aliasInput.text.trim().ifEmpty { actionTr("shortcut.fallback", "Shortcut") }
         }
         shortcut.alias = aliasInput.text.cleanCommand()
-        shortcut.key = currentKey
+        shortcut.key = keybindButton.binding
         shortcut.onlyInGame = true
         shortcut.groupId = group.selected
 
@@ -124,7 +101,7 @@ internal class ShortcutActionModal(
             ActionStorage.shortcuts.add(shortcut)
         }
         ActionStorage.save()
-        duplicate?.let { warnDuplicateKey(it, keyLabel()) }
+        duplicate?.let { warnDuplicateKey(it, keybindButton.keyLabel) }
         onSaved()
     }
 
@@ -139,11 +116,7 @@ internal class ShortcutActionModal(
             group.section(this, contentW, mouseX, mouseY)
 
             text(actionTr("shortcut.hotkey", "Keybind Hotkey:"), TextStyle.SMALL_MUTED_MEDIUM)
-            row(spacing = Theme.PADDING_SMALL, align = Align.CENTER, width = contentW) {
-                val btnW = contentW - 80f - Theme.PADDING_SMALL
-                cell(btnW, 22f) { cx, cy -> keybindButton.render(cx, cy, btnW, 22f, mouseX, mouseY) }
-                cell(80f, 22f) { cx, cy -> unbindButton.render(cx, cy, 80f, 22f, mouseX, mouseY) }
-            }
+            cell(contentW, 22f) { cx, cy -> keybindButton.render(cx, cy, contentW, 22f, mouseX, mouseY) }
 
             text(actionTr("quick_command", "Quick Command:"), TextStyle.SMALL_MUTED_MEDIUM)
             cell(contentW, 22f) { cx, cy -> quickCommandInput.render(cx, cy, contentW, 22f, mouseX, mouseY) }
@@ -160,34 +133,6 @@ internal class ShortcutActionModal(
 
     override fun onEscape() {
         save()
-    }
-
-    override fun contentClicked(mouse: MouseButtonInput): Boolean {
-        if (isListeningKey) {
-            currentKey = InputBinding.mouse(mouse.button)
-            isListeningKey = false
-            updateKeybindLabel()
-            return true
-        }
-
-        return widgets.mouseClicked(mouse)
-    }
-
-    override fun keyPressed(key: KeyInput): Boolean {
-        if (isListeningKey) {
-            if (key.code == Keys.ESCAPE) {
-                isListeningKey = false
-            } else if (key.code == Keys.DELETE || key.code == Keys.BACKSPACE) {
-                currentKey = InputBinding.NONE
-                isListeningKey = false
-            } else {
-                currentKey = InputBinding.keyboard(key.code)
-                isListeningKey = false
-            }
-            updateKeybindLabel()
-            return true
-        }
-        return super.keyPressed(key)
     }
 }
 

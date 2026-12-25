@@ -3568,6 +3568,7 @@ public abstract interface class org/blackaddons/api/player/PlayerHost {
 	public fun getHeight ()D
 	public abstract fun getMainHandItem ()Lorg/blackaddons/api/world/ItemInfo;
 	public abstract fun getMaxHealth ()F
+	public fun getMoveStart ()Lorg/blackaddons/api/world/Vec3d;
 	public abstract fun getName ()Ljava/lang/String;
 	public abstract fun getOnGround ()Z
 	public abstract fun getPitch ()F
@@ -3596,6 +3597,7 @@ public final class org/blackaddons/api/player/PlayerHost$DefaultImpls {
 	public static fun getEntityReach (Lorg/blackaddons/api/player/PlayerHost;)D
 	public static fun getEyePos (Lorg/blackaddons/api/player/PlayerHost;)Lorg/blackaddons/api/world/Vec3d;
 	public static fun getHeight (Lorg/blackaddons/api/player/PlayerHost;)D
+	public static fun getMoveStart (Lorg/blackaddons/api/player/PlayerHost;)Lorg/blackaddons/api/world/Vec3d;
 	public static fun getPos (Lorg/blackaddons/api/player/PlayerHost;)Lorg/blackaddons/api/world/Vec3d;
 	public static fun getRenderHeadYaw (Lorg/blackaddons/api/player/PlayerHost;)F
 	public static fun getStepHeight (Lorg/blackaddons/api/player/PlayerHost;)D
@@ -7068,6 +7070,8 @@ public final class org/blackaddons/api/ui/widget/Slider : org/blackaddons/api/ui
 	public fun mouseReleased (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
 	public fun mouseScrolled (Lorg/blackaddons/api/ui/widget/MouseScrollInput;)Z
 	public final fun render (FFFFFF)V
+	public final fun renderValue (Ljava/lang/String;FFLorg/blackaddons/api/ui/theme/TextStyle;DZ)F
+	public static synthetic fun renderValue$default (Lorg/blackaddons/api/ui/widget/Slider;Ljava/lang/String;FFLorg/blackaddons/api/ui/theme/TextStyle;DZILjava/lang/Object;)F
 	public final fun setBoxWidth (F)V
 	public final fun setDefaultValue (Ljava/lang/Double;)V
 	public final fun setEnabled (Z)V
@@ -7353,13 +7357,17 @@ public final class org/blackaddons/api/ui/widget/setting/ModeWidget : org/blacka
 
 public final class org/blackaddons/api/ui/widget/setting/NumberWidget : org/blackaddons/api/ui/widget/setting/SettingWidget {
 	public fun <init> (Lorg/blackaddons/api/feature/settings/impl/NumberSetting;)V
+	public fun charTyped (Lorg/blackaddons/api/ui/widget/CharInput;)Z
+	public fun getFocused ()Z
 	public fun getInputHint ()Ljava/lang/String;
 	public fun getNaturalWidth ()F
+	public fun keyPressed (Lorg/blackaddons/api/ui/widget/KeyInput;)Z
 	public fun mouseClicked (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
 	public fun mouseDragged (Lorg/blackaddons/api/ui/widget/MouseDragInput;)Z
 	public fun mouseReleased (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
 	public fun mouseScrolled (Lorg/blackaddons/api/ui/widget/MouseScrollInput;)Z
 	public fun render (FFFF)V
+	public fun setFocused (Z)V
 }
 
 public abstract class org/blackaddons/api/ui/widget/setting/SettingWidget : org/blackaddons/api/ui/widget/Widget {

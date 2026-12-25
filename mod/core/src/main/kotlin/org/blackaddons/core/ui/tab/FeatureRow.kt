@@ -333,6 +333,8 @@ internal class FeatureRow(private val feature: Feature, private val state: RowSt
 
     fun overlaying(): SettingWidget? = drawnWidgets.firstOrNull { it.isOverlaying }
 
+    fun focused(): SettingWidget? = drawnWidgets.firstOrNull { it.focused }
+
     fun renderOverlays(mouseX: Float, mouseY: Float) = drawnWidgets.forEach { it.renderOverlay(mouseX, mouseY) }
 
     fun mouseClicked(mouse: MouseButtonInput, rx: Float, ry: Float, rw: Float, query: String?): Boolean {

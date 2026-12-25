@@ -33,6 +33,7 @@ dependencies {
     testFixturesImplementation(platform("org.junit:junit-bom:${prop("junit_version")}"))
     testFixturesImplementation("org.junit.jupiter:junit-jupiter-api")
     testFixturesImplementation("com.google.code.gson:gson:${prop("gson_version")}")
+    testFixturesApi("org.joml:joml:${prop("joml_version")}")
 }
 
 /*

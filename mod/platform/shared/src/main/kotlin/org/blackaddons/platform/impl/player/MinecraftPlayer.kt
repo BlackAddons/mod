@@ -30,6 +30,8 @@ object MinecraftPlayer : PlayerHost {
     override val y: Double get() = p?.y ?: 0.0
     override val z: Double get() = p?.z ?: 0.0
 
+    override val moveStart: Vec3d get() = p?.let { Vec3d(it.xo, it.yo, it.zo) } ?: pos
+
     override val eyePos: Vec3d get() = p?.let { Vec3d(it.x, it.eyeY, it.z) } ?: Vec3d(0.0, 0.0, 0.0)
 
     override val entityReach: Double get() = p?.entityInteractionRange() ?: super.entityReach

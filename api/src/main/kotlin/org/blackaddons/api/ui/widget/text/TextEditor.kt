@@ -70,6 +70,8 @@ class TextEditor(
     /** Needed to map clicks to a caret. */
     val scrollX: Float get() = view.scrollX
 
+    internal val contentW: Float get() = view.contentW
+
     /** Steady right after an edit. */
     val caretHidden: Boolean get() {
         val idle = lastEdit.elapsedNow()
