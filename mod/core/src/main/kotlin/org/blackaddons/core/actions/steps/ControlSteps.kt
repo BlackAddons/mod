@@ -100,15 +100,25 @@ internal object EndStep : StepType<NoParams>("END"), ControlStep {
     }
 }
 
-internal object StopStepsStep : StepType<NoParams>("STOP_STEPS"), ControlStep {
+internal object StopStepsStep : StepType<StopStepsStep.Params>("STOP_STEPS"), ControlStep {
+
+    data class Params(var stopOthers: Boolean = false)
+
     override val displayName: String get() = actionTr("step_type.stop_steps", "Stop Steps")
     override val category: StepCategory get() = StepCategory.CONTROL
 
-    override fun newParams() = NoParams()
+    override fun newParams() = Params()
 
-    override fun execute(params: NoParams, context: StepContext) {}
+    override fun execute(params: Params, context: StepContext) {}
 
-    override fun properties(params: NoParams): List<NodeProperty> = nodeProperties {
-        note(actionTr("step.stop_steps_help", "Stops the rest of these steps. Steps another trigger started go on."))
+    override fun summary(params: Params): String = if (params.stopOthers) actionTr("step.stop_others", "Other steps") else ""
+
+    override fun properties(params: Params): List<NodeProperty> = nodeProperties {
+        val modes = listOf(actionTr("step.stop_these", "These steps"), actionTr("step.stop_others", "Other steps"))
+        choice(prop("mode", "Mode"), modes, { if (params.stopOthers) 1 else 0 }) { params.stopOthers = it == 1 }
+        note(
+            if (params.stopOthers) actionTr("step.stop_others_help", "Stops all other steps, and anything still moving or aiming. These steps go on.")
+            else actionTr("step.stop_steps_help", "Stops the rest of these steps. Steps another trigger started go on."),
+        )
     }
 }

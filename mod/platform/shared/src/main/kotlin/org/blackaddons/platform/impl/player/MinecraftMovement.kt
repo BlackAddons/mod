@@ -26,6 +26,7 @@ import org.blackaddons.platform.compat.currentScreen
 import org.blackaddons.platform.event.impl.PacketEvent
 import org.blackaddons.platform.impl.player.rotation.MouseGrid
 import org.blackaddons.platform.mixin.control.LocalPlayerAccessor
+import org.blackaddons.platform.mixin.control.PlayerAccessor
 import org.blackaddons.platform.mixin.input.KeyMappingAccessor
 import org.blackaddons.platform.mixin.network.ServerboundMovePlayerPacketAccessor
 import org.blackaddons.platform.mixin.network.ServerboundUseItemPacketAccessor
@@ -111,8 +112,6 @@ object MinecraftMovement : MovementHost, Installable {
         lastActiveKeys = input.pressed
     }
 
-    // Only MinecraftRotation's aims write the silent slot.
-
     fun setSilentRotation(yaw: Float, pitch: Float) {
         val sentYaw = silentRotation?.yaw ?: player?.yRot ?: yaw
         val sentPitch = silentRotation?.pitch ?: player?.xRot ?: pitch
@@ -168,6 +167,9 @@ object MinecraftMovement : MovementHost, Installable {
 
     override val movementSpeed: Float
         get() = player?.speed ?: 0.1f
+
+    override val flyingSpeed: Float
+        get() = (player as PlayerAccessor?)?.`blackaddons$getFlyingSpeed`() ?: 0.02f
 
     override val jumpStrength: Float
         get() = player?.getAttributeValue(Attributes.JUMP_STRENGTH)?.toFloat() ?: 0.42f

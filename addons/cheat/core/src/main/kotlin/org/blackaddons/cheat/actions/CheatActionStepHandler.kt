@@ -6,6 +6,7 @@ import org.blackaddons.api.actions.StepContext
 import org.blackaddons.api.event.*
 import org.blackaddons.api.event.actions.ActionStepEvent
 import org.blackaddons.api.event.input.ItemUseMovementChangeEvent
+import org.blackaddons.api.event.input.MovementInputEvent
 import org.blackaddons.api.event.render.RenderWorldEvent
 import org.blackaddons.api.event.world.BlockInteractEvent
 import org.blackaddons.api.event.world.InventoryEvent
@@ -17,6 +18,8 @@ import java.util.concurrent.ConcurrentHashMap
 /** State and engines behind the cheat steps ([CheatStep]). */
 object CheatActionStepHandler {
     private val activeMovementKeys = ConcurrentHashMap<String, Int>()
+    private val movementHolds = HashMap<MoveKey, Lease>()
+    private val blockedKeys = HashMap<MoveKey, Int>()
     private var attackHeldTicks = 0
     private var useHeldTicks = 0
     private var attackHold: Lease? = null
@@ -27,7 +30,7 @@ object CheatActionStepHandler {
     private lateinit var silentRotation: ActionStepSilentRotation
 
     internal val isBusy: Boolean
-        get() = AlignEngine.active || AlignEngine.shouldBlockMovementInput || StopEngine.active || ActionAim.isBusy ||
+        get() = AlignEngine.active || AlignEngine.shouldBlockMovementInput || StopEngine.active || WalkEngine.active || ActionAim.isBusy ||
             activeMovementKeys.isNotEmpty() || attackHeldTicks > 0 || useHeldTicks > 0 || keyHeldTicks > 0
 
     fun init() {
@@ -52,10 +55,13 @@ object CheatActionStepHandler {
         }
         // Kept for the whole game: steer returns null whenever no step moves the player.
         Platform.movement.drive(this, DrivePriority.HIGH, ::steer)
+        EventBus.subscribe<MovementInputEvent>(EventPriority.HIGH) {
+            if (blockedKeys.isNotEmpty()) event.press(event.pressed - blockedKeys.keys)
+        }
         EventBus.subscribe<RenderWorldEvent> { AlignDebugger.onRenderWorld() }
         EventBus.subscribe<BlockInteractEvent>(EventPriority.HIGHEST) { if (AlignEngine.active) event.cancelled = true }
         EventBus.subscribe<InventoryEvent.SlotClick>(EventPriority.HIGHEST) {
-            if (AlignEngine.active || activeMovementKeys.isNotEmpty()) event.cancelled = true
+            if (AlignEngine.active || WalkEngine.active || activeMovementKeys.isNotEmpty()) event.cancelled = true
         }
     }
 
@@ -93,6 +99,11 @@ object CheatActionStepHandler {
         }
     }
 
+    internal fun blockMovement(keys: List<String>, ticks: Int) {
+        val blocked = if (keys.isEmpty()) MoveKey.entries else keys.mapNotNull { moveOf(it.uppercase()) }
+        for (key in blocked) blockedKeys.merge(key, ticks.coerceAtLeast(1), ::maxOf)
+    }
+
     internal fun pressKey(name: String, ticks: Int) {
         keyPress?.release()
         keyPress = Platform.interaction.pressKey(name) ?: return
@@ -108,6 +119,7 @@ object CheatActionStepHandler {
         val target = if (step.useCoordinates) Vec3d(step.targetX, 0.0, step.targetZ) else context.waypoint ?: return
         val timeoutMs = if (step.durationSeconds > 0f) (step.durationSeconds * 1000f).toLong() else AlignSettings.timeoutMs
         resetHeldInteractions()
+        WalkEngine.cancel()
         AlignEngine.start(
             target.x,
             target.z,
@@ -142,7 +154,10 @@ object CheatActionStepHandler {
         else AlignEngine.tick()
         if (!AlignEngine.active) silentRotation.onAlignFinished()
         StopEngine.tick()
+        WalkEngine.tick()
 
+        blockedKeys.replaceAll { _, ticks -> ticks - 1 }
+        blockedKeys.values.removeAll { it <= 0 }
         if (attackHeldTicks > 0 && --attackHeldTicks == 0) attackHold?.release()
         if (useHeldTicks > 0 && --useHeldTicks == 0) useHold?.release()
         if (keyHeldTicks > 0 && --keyHeldTicks == 0) keyPress?.release()
@@ -159,7 +174,18 @@ object CheatActionStepHandler {
         }
     }
 
-    private fun steer(): Set<MoveKey>? = when {
+    private fun steer(): Set<MoveKey>? {
+        val driven = drivenKeys()
+        syncMovementHolds(if (driven == null) activeMovementKeys.keys.mapNotNull(::moveOf) else emptyList())
+        return driven ?: WalkEngine.keys.takeIf { WalkEngine.active }
+    }
+
+    private fun syncMovementHolds(keys: List<MoveKey>) {
+        (movementHolds.keys - keys.toSet()).forEach { movementHolds.remove(it)?.release() }
+        for (key in keys) movementHolds.getOrPut(key) { Platform.movement.hold(key, this) }
+    }
+
+    private fun drivenKeys(): Set<MoveKey>? = when {
         // Handing back eases the view to the cursor. If we walk now, we'd go somewhere the player isn't looking.
         ActionAim.isHandingBack -> emptySet()
         StopEngine.shouldBlockMovementInput -> keys(
@@ -169,7 +195,6 @@ object CheatActionStepHandler {
             AlignEngine.forcedForward, AlignEngine.forcedBackward, AlignEngine.forcedLeft, AlignEngine.forcedRight,
             sneak = AlignEngine.forcedSneak,
         )
-        activeMovementKeys.isNotEmpty() -> activeMovementKeys.keys.mapNotNullTo(EnumSet.noneOf(MoveKey::class.java), ::moveOf)
         else -> null
     }
 
@@ -193,9 +218,13 @@ object CheatActionStepHandler {
 
     private fun reset() {
         activeMovementKeys.clear()
+        syncMovementHolds(emptyList())
+        blockedKeys.clear()
         AlignEngine.cancel()
         StopEngine.cancel()
+        WalkEngine.cancel()
         ActionAim.release()
+        silentRotation.onStepChanged(null, false)
         resetHeldInteractions()
     }
 

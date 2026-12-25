@@ -7,6 +7,8 @@ import org.blackaddons.api.ui.node.nodeProperties
 import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.containsIgnoreCase
 import org.blackaddons.api.util.secondsToTicks
+import org.blackaddons.api.world.Vec3d
+import kotlin.time.Duration.Companion.seconds
 
 // Same keys as the core's step texts, so the editor reads as one thing. This addon's bundle carries them.
 private val tr = I18n.scope("blackaddons.actions")
@@ -83,7 +85,7 @@ object SwitchSlotStep : CheatStep<SwitchSlotStep.Params>("SWITCH_SLOT") {
 }
 
 object MoveKeybindsStep : CheatStep<MoveKeybindsStep.Params>("MOVE_KEYBINDS") {
-    data class Params(var movementKeybinds: List<String> = emptyList(), var durationSeconds: Float = 0f) {
+    data class Params(var movementKeybinds: List<String> = emptyList(), var durationSeconds: Float = 0f, var blockKeys: Boolean = false) {
         val durationTicks: Int get() = durationSeconds.secondsToTicks
     }
 
@@ -92,16 +94,23 @@ object MoveKeybindsStep : CheatStep<MoveKeybindsStep.Params>("MOVE_KEYBINDS") {
 
     override fun newParams() = Params()
 
-    override fun busyTicks(params: Params): Int = params.durationTicks
+    override fun busyTicks(params: Params): Int = if (params.blockKeys) 0 else params.durationTicks
 
     override fun execute(params: Params, context: StepContext) =
-        CheatActionStepHandler.holdMovement(params.movementKeybinds, params.durationTicks)
+        if (params.blockKeys) CheatActionStepHandler.blockMovement(params.movementKeybinds, params.durationTicks)
+        else CheatActionStepHandler.holdMovement(params.movementKeybinds, params.durationTicks)
 
-    override fun summary(params: Params): String = params.movementKeybinds.joinToString(", ")
+    override fun summary(params: Params): String {
+        val keys = params.movementKeybinds.joinToString(", ")
+        return if (params.blockKeys) "${tr("step.block_keys", "Block")} $keys".trimEnd() else keys
+    }
 
     override fun properties(params: Params): List<NodeProperty> = nodeProperties {
+        val modes = listOf(tr("step.hold_keys", "Hold"), tr("step.block_keys", "Block"))
+        choice(prop("mode", "Mode"), modes, { if (params.blockKeys) 1 else 0 }) { params.blockKeys = it == 1 }
         number(prop("duration", "Duration"), params::durationSeconds, 0.05, min = 0.0)
         movementKeys(prop("keys", "Keys"), params::movementKeybinds)
+        if (params.blockKeys) note(tr("step.block_keys_help", "The keys you pick do nothing for this long, or all movement keys if you pick none. Steps that move you still work."))
     }
 }
 
@@ -194,7 +203,8 @@ object AlignStep : CheatStep<AlignStep.Params>("ALIGN") {
 
     override fun execute(params: Params, context: StepContext) = CheatActionStepHandler.align(params, context)
 
-    override fun summary(params: Params): String = "X:${params.targetX.toInt()} Z:${params.targetZ.toInt()}"
+    override fun summary(params: Params): String =
+        if (params.useCoordinates) "X:${params.targetX.toInt()} Z:${params.targetZ.toInt()}" else ""
 
     override fun properties(params: Params): List<NodeProperty> = nodeProperties {
         toggle(prop("use_coordinates", "Use coordinates"), params::useCoordinates)
@@ -205,6 +215,37 @@ object AlignStep : CheatStep<AlignStep.Params>("ALIGN") {
         toggle(prop("look_coordinates", "Look at coordinates"), params::useLookAfterCoords)
         if (params.useLookAfterCoords) coordinates(params::alignLookAtX, params::alignLookAtY, params::alignLookAtZ)
         else rotation(params::alignPostYaw, params::alignPostPitch)
+    }
+}
+
+object WalkToStep : CheatStep<WalkToStep.Params>("WALK_TO") {
+    data class Params(
+        var useCoordinates: Boolean = false,
+        var targetX: Double = 0.0,
+        var targetZ: Double = 0.0,
+        var arrivalRadius: Double = 0.3,
+        var timeoutSeconds: Float = 10f,
+    )
+
+    override val displayName: String get() = tr("step_type.walk_to", "Walk To")
+    override val category: StepCategory get() = StepCategory.MOVEMENT
+
+    override fun newParams() = Params()
+
+    override fun execute(params: Params, context: StepContext) {
+        val target = if (params.useCoordinates) Vec3d(params.targetX, 0.0, params.targetZ) else context.waypoint ?: return
+        WalkEngine.start(target.x, target.z, params.arrivalRadius, params.timeoutSeconds.toDouble().seconds)
+    }
+
+    override fun summary(params: Params): String =
+        if (params.useCoordinates) "X:${params.targetX.toInt()} Z:${params.targetZ.toInt()}" else ""
+
+    override fun properties(params: Params): List<NodeProperty> = nodeProperties {
+        toggle(prop("use_coordinates", "Use coordinates"), params::useCoordinates)
+        if (params.useCoordinates) coordinates(params::targetX, null, params::targetZ)
+        number(prop("arrival_radius", "Arrival radius"), params::arrivalRadius, 0.05, min = 0.05)
+        number(prop("timeout", "Timeout"), params::timeoutSeconds, 0.5, min = 0.5, decimals = 1)
+        note(tr("step.walk_to_help", "Walks with your normal movement keys and never turns you. Add an Align after it for an exact spot."))
     }
 }
 

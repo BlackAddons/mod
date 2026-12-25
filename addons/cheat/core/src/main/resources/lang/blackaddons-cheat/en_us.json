@@ -924,10 +924,15 @@
       "rotate": "Rotate Camera",
       "stop": "Stop Inertia",
       "switch_slot": "Switch Slot",
-      "use_item": "Use Item"
+      "use_item": "Use Item",
+      "walk_to": "Walk To"
     },
     "step": {
-      "stop_help": "Cancels player movement inertia."
+      "stop_help": "Cancels player movement inertia.",
+      "hold_keys": "Hold",
+      "block_keys": "Block",
+      "block_keys_help": "The keys you pick do nothing for this long, or all movement keys if you pick none. Steps that move you still work.",
+      "walk_to_help": "Walks with your normal movement keys and never turns you. Add an Align after it for an exact spot."
     },
     "steps": {
       "slot": "Slot %d",
@@ -935,6 +940,7 @@
     },
     "graph": {
       "prop": {
+        "arrival_radius": "Arrival radius",
         "hold_for": "Hold for",
         "instant_snap": "Instant snap",
         "keys": "Keys",

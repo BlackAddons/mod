@@ -288,6 +288,8 @@ object AlignEngine {
         return hypot(targetX - (Platform.player.x + driftX), targetZ - (Platform.player.z + driftZ))
     }
 
+    internal fun movementModel(): Pair<Double, Double> = if (Platform.player.onGround) groundModel() else airModel()
+
     /* The walking push and the per-tick drag on the ground under the feet now. */
     private fun groundModel(): Pair<Double, Double> {
         val movementHost = Platform.movement
@@ -301,6 +303,13 @@ object AlignEngine {
             movementHost.movementSpeed
         }
         return frictionSpeed.toDouble() * MOVEMENT_INPUT_SCALE.toDouble() to f.toDouble()
+    }
+
+    private fun airModel(): Pair<Double, Double> {
+        val movementHost = Platform.movement
+        val airDrag = AlignSolver.modifiedFriction(BASE_AIR_DRAG, movementHost.airDragModifier)
+        val f = airDrag * movementHost.blockSpeedFactor
+        return movementHost.flyingSpeed.toDouble() * MOVEMENT_INPUT_SCALE.toDouble() to f.toDouble()
     }
 
     // Looks snap onto the mouse grid from the yaw last sent, so the solver plans on that same grid.

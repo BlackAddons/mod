@@ -33,6 +33,9 @@ interface MovementHost {
     /** `player.getSpeed()`. */
     val movementSpeed: Float
 
+    /** `player.getFlyingSpeed()`. */
+    val flyingSpeed: Float get() = 0.02f
+
     /** `Attributes.JUMP_STRENGTH`: a jump's upward speed off plain ground before Jump Boost. 0.42 unless changed. */
     val jumpStrength: Float get() = 0.42f
 

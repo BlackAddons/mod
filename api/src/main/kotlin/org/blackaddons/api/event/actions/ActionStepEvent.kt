@@ -16,7 +16,7 @@ sealed class ActionStepEvent : Event() {
 
     /**
      * The steps were cancelled: a screen opened, someone ran `/b ac stop`, or code called
-     * [org.blackaddons.api.actions.ActionQueue.cancel].
+     * [org.blackaddons.api.actions.ActionQueue.cancel]. After a Stop Steps step that stops other steps, its own go on.
      */
     object Cancelled : ActionStepEvent()
 }

@@ -3175,6 +3175,9 @@
       "if_help": "Runs the steps up to its Else or End only when the condition holds. The steps after the End always run.",
       "end_help": "Closes the nearest Repeat or If above it.",
       "stop_steps_help": "Stops the rest of these steps. Steps another trigger started go on.",
+      "stop_these": "These steps",
+      "stop_others": "Other steps",
+      "stop_others_help": "Stops all other steps, and anything still moving or aiming. These steps go on.",
       "waypoint_help": "Also removed when you change worlds.",
       "missing_help": "The addon with this step is not installed. The step keeps its settings and is skipped.",
       "else_help": "Runs the steps up to the End when the If's condition does not hold."

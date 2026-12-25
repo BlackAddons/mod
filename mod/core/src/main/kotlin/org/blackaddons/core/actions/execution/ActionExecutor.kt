@@ -205,7 +205,7 @@ object ActionExecutor {
     private fun runControl(qa: QueuedAction): Boolean {
         val step = qa.step
         when (step.type) {
-            StopStepsStep -> stopChain(qa)
+            StopStepsStep -> if (step.paramsOf(StopStepsStep)?.stopOthers == true) stopOthers(qa) else stopChain(qa)
             IfStep -> if (!ActionConditions.met(step.paramsOf(IfStep)?.condition)) {
                 val otherwise = ActionBlocks.elseOf(qa.chain, qa.pos)
                 if (otherwise != null) skip(qa, otherwise) else skipBlock(qa)
@@ -261,6 +261,12 @@ object ActionExecutor {
     // Stops only this run. Steps from other triggers keep going.
     private fun stopChain(step: QueuedAction) {
         queue.removeIf { it.chain === step.chain }
+    }
+
+    private fun stopOthers(step: QueuedAction) {
+        queue.removeIf { it.chain !== step.chain }
+        running.clear()
+        EventBus.post(ActionStepEvent.Cancelled)
     }
 
     private enum class WaitOutcome { WAITING, MET, TIMED_OUT }

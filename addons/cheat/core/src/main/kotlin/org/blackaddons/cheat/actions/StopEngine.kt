@@ -1,12 +1,11 @@
 package org.blackaddons.cheat.actions
 
 import org.blackaddons.api.Platform
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 object StopEngine {
-    private const val MIN_SPEED_SQ = 0.0001
-    private const val DRAG_FACTOR = 0.546000082
     private const val MAX_RUN_TICKS = 10
 
     var active: Boolean = false
@@ -34,7 +33,6 @@ object StopEngine {
     }
 
     fun cancel() {
-        if (!active) return
         active = false
         clearForcedInputs()
         runTicks = 0
@@ -63,12 +61,6 @@ object StopEngine {
 
         val vx = movementHost.velocityX
         val vz = movementHost.velocityZ
-        val speedSq = vx * vx + vz * vz
-
-        if (speedSq < MIN_SPEED_SQ) {
-            finish()
-            return
-        }
 
         if (movementHost.isSprinting) {
             movementHost.stopSprinting()
@@ -83,13 +75,11 @@ object StopEngine {
         val fwdDot = vx * fwdX + vz * fwdZ
         val leftDot = vx * leftX + vz * leftZ
 
-        val accel = movementHost.movementSpeed.toDouble() * 0.98
-        val baseNextSq = squaredAfterTick(fwdDot, leftDot, 0.0, 0.0)
-
-        val pressFwd = fwdDot < -0.01 && squaredAfterTick(fwdDot, leftDot, accel, 0.0) < baseNextSq
-        val pressBack = fwdDot > 0.01 && squaredAfterTick(fwdDot, leftDot, -accel, 0.0) < baseNextSq
-        val pressLeft = leftDot < -0.01 && squaredAfterTick(fwdDot, leftDot, 0.0, accel) < baseNextSq
-        val pressRight = leftDot > 0.01 && squaredAfterTick(fwdDot, leftDot, 0.0, -accel) < baseNextSq
+        val (push, _) = AlignEngine.movementModel()
+        val pressFwd = abs(fwdDot + push) < abs(fwdDot)
+        val pressBack = abs(fwdDot - push) < abs(fwdDot)
+        val pressLeft = abs(leftDot + push) < abs(leftDot)
+        val pressRight = abs(leftDot - push) < abs(leftDot)
 
         if (!pressFwd && !pressBack && !pressLeft && !pressRight) {
             finish()
@@ -100,12 +90,6 @@ object StopEngine {
         forcedBackward = pressBack
         forcedLeft = pressLeft
         forcedRight = pressRight
-    }
-
-    private fun squaredAfterTick(fwd: Double, left: Double, dFwd: Double, dLeft: Double): Double {
-        val nf = (fwd + dFwd) * DRAG_FACTOR
-        val nl = (left + dLeft) * DRAG_FACTOR
-        return nf * nf + nl * nl
     }
 
     private fun finish() {

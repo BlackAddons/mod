@@ -924,10 +924,15 @@
       "rotate": "Girar cámara",
       "stop": "Detener la inercia",
       "switch_slot": "Cambiar ranura",
-      "use_item": "Usar objeto"
+      "use_item": "Usar objeto",
+      "walk_to": "Caminar a"
     },
     "step": {
-      "stop_help": "Cancela la inercia del movimiento del jugador."
+      "stop_help": "Cancela la inercia del movimiento del jugador.",
+      "hold_keys": "Mantener",
+      "block_keys": "Bloquear",
+      "block_keys_help": "Las teclas que elijas no hacen nada durante este tiempo, o todas las de movimiento si no eliges ninguna. Los pasos que te mueven siguen funcionando.",
+      "walk_to_help": "Camina con tus teclas de movimiento normales y nunca te gira. Añade después Alinear para un punto exacto."
     },
     "steps": {
       "slot": "Ranura %d",
@@ -935,6 +940,7 @@
     },
     "graph": {
       "prop": {
+        "arrival_radius": "Radio de llegada",
         "hold_for": "Mantener",
         "instant_snap": "Giro instantáneo",
         "keys": "Teclas",

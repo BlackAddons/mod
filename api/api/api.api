@@ -3505,6 +3505,7 @@ public abstract interface class org/blackaddons/api/player/MovementHost {
 	public fun getActiveKeys ()Ljava/util/Set;
 	public abstract fun getAirDragModifier ()F
 	public fun getBlockSpeedFactor ()F
+	public fun getFlyingSpeed ()F
 	public abstract fun getFrictionModifier ()F
 	public fun getJumpBoostPower ()F
 	public fun getJumpStrength ()F
@@ -3541,6 +3542,7 @@ public final class org/blackaddons/api/player/MovementHost$DefaultImpls {
 	public static synthetic fun drive$default (Lorg/blackaddons/api/player/MovementHost;Ljava/lang/Object;Lorg/blackaddons/api/player/DrivePriority;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/player/Lease;
 	public static fun getActiveKeys (Lorg/blackaddons/api/player/MovementHost;)Ljava/util/Set;
 	public static fun getBlockSpeedFactor (Lorg/blackaddons/api/player/MovementHost;)F
+	public static fun getFlyingSpeed (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getJumpBoostPower (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getJumpStrength (Lorg/blackaddons/api/player/MovementHost;)F
 	public static fun getServerPitch (Lorg/blackaddons/api/player/MovementHost;)F

@@ -1058,9 +1058,9 @@ The actions engine (`org.blackaddons.core.actions`) enables automated triggers a
   either lets the chain go on or stops it. Steps run "after previous" (once every earlier step has finished) or
   alongside it.
 - **Flow control**: `Repeat` (a count, or while a condition holds) and `If` open a block that its `End` closes;
-  `Stop Steps` ends the run it belongs to. Conditions check the location filters, being near a point, an item in hand or
-  the hotbar, or the dungeon class. Blocks are a flat list read by `ActionBlocks`; a loop goes round at most once per
-  tick, so a loop with nothing to wait on cannot hang the game.
+  `Stop Steps` ends the run it belongs to, or every run but its own. Conditions check the location
+  filters, being near a point, an item in hand or the hotbar, or the dungeon class. Blocks are a flat list read by
+  `ActionBlocks`; a loop goes round at most once per tick, so a loop with nothing to wait on cannot hang the game.
 - **Graph view** (`ui/screen/actions/graph/`): the active profile as a node graph on the `NodeCanvas` - each trigger a
   node with a `Run` output, each step wired after the one before it, an `If`/`Repeat` a node whose `Next` output is what
   follows its `End`, like any step's, and whose `Do` (`Loop`) output under it is its body, laid out on the row below.

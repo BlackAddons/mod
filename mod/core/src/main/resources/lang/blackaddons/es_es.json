@@ -3175,6 +3175,9 @@
       "if_help": "Ejecuta los pasos hasta su Else o End solo cuando se cumple la condición. Los pasos después del End siempre se ejecutan.",
       "end_help": "Cierra el Repetir o Si más cercano por encima.",
       "stop_steps_help": "Detiene el resto de estos pasos. Los pasos iniciados por otros disparadores siguen.",
+      "stop_these": "Estos pasos",
+      "stop_others": "Otros pasos",
+      "stop_others_help": "Detiene todos los demás pasos y cualquier movimiento o giro en curso. Estos pasos siguen.",
       "waypoint_help": "También se quita al cambiar de mundo.",
       "missing_help": "El addon de este paso no está instalado. El paso conserva su configuración y se omite.",
       "else_help": "Ejecuta los pasos hasta el End cuando la condición del If no se cumple."
