@@ -56,6 +56,7 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
     // Polled on each render and input walk, so cached per query.
     private var lastQuery: String? = null
     private var lastMatches: List<Feature> = emptyList()
+    private var seenRegistryVersion: Long = -1L
 
     private fun searchMatches(): List<Feature> {
         val q = searchField.text.trim().lowercase()
@@ -91,8 +92,14 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
 
     override fun onShow() {
         // Translated names feed it, and the language might have changed.
-        lastQuery = null
         if (!Scaling.rememberMenuState.value) ClickGuiState.clear()
+        rebuildTabs(useFocus = true)
+    }
+
+    private fun rebuildTabs(useFocus: Boolean = false) {
+        val currentTabId = if (::sidebar.isInitialized) (tabs.getOrNull(sidebar.selectedIndex) as? ContentTab)?.id else null
+        lastQuery = null
+        seenRegistryVersion = FeatureManager.registryVersion
         tabs.clear()
         tabs.addAll(TabRegistry.buildTabs())
 
@@ -104,13 +111,13 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
                 is HeaderTab, is DividerTab -> Unit
             }
         })
-        sidebar.show(
-            focus?.let(::showSection)
-                ?: ClickGuiState.tabIndex(tabs)
-                ?: tabs.indexOfFirst { it is ContentTab }.coerceAtLeast(0),
-        )
+        val preserved = currentTabId?.let { id -> tabs.indexOfFirst { it is ContentTab && it.id == id }.takeIf { it >= 0 } }
+        val target = (if (useFocus) focus?.let(::showSection) else preserved)
+            ?: ClickGuiState.tabIndex(tabs)
+            ?: tabs.indexOfFirst { it is ContentTab }.coerceAtLeast(0)
+        sidebar.show(target)
         // Only once, so coming back from another screen keeps whatever the player opened since.
-        focus = null
+        if (useFocus) focus = null
     }
 
     /** The tab's index, or null when no tab shows [section]'s category. */
@@ -124,9 +131,10 @@ class ClickGuiScreen(private var focus: FeatureSection? = null) : Panel() {
     private fun Tab.categoryController() = (this as? ContentTab)?.controller as? FeatureCategoryTabController
 
     private fun currentController() =
-        if (isSearching) searchResults else (tabs[sidebar.selectedIndex] as? ContentTab)?.controller
+        if (isSearching) searchResults else (tabs.getOrNull(sidebar.selectedIndex) as? ContentTab)?.controller
 
     override fun render(mouseX: Float, mouseY: Float, deltaTicks: Float) {
+        if (seenRegistryVersion != FeatureManager.registryVersion) rebuildTabs()
 
         val w = UiManager.screenWidth
         val h = UiManager.screenHeight

@@ -2,10 +2,15 @@ package org.blackaddons.core.feature
 
 import org.blackaddons.api.Addon
 import org.blackaddons.api.AddonContext
+import org.blackaddons.api.AddonHandle
 import org.blackaddons.api.Assertion
 import org.blackaddons.api.Platform
+import org.blackaddons.api.feature.Feature
+import org.blackaddons.api.feature.FeatureCategory
+import org.blackaddons.api.feature.FeatureExtension
 import org.blackaddons.api.util.concurrent.OffThread
 import org.blackaddons.core.backend.auth.IdpService
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -25,4 +30,11 @@ internal class HostAddonContext(override val addonId: String) : AddonContext {
         onFailure = { null },
         onResult = { assertion -> Platform.screenHost.onClientThread { onResult(assertion) } },
     )
+
+    override fun register(
+        categories: List<FeatureCategory>,
+        features: List<Feature>,
+        extensions: List<FeatureExtension>,
+        resources: ((String) -> InputStream?)?,
+    ): AddonHandle = FeatureManager.registerDynamic(addonId, categories, features, extensions, resources)
 }

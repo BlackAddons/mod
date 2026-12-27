@@ -16,12 +16,19 @@ public final class org/blackaddons/api/Addon$DefaultImpls {
 public abstract interface class org/blackaddons/api/AddonContext {
 	public abstract fun getAddonId ()Ljava/lang/String;
 	public abstract fun getDataDir ()Ljava/nio/file/Path;
+	public abstract fun register (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lorg/blackaddons/api/AddonHandle;
+	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
 	public abstract fun requestAssertion (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun requestAssertion$default (Lorg/blackaddons/api/AddonContext;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class org/blackaddons/api/AddonContext$DefaultImpls {
+	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
 	public static synthetic fun requestAssertion$default (Lorg/blackaddons/api/AddonContext;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public abstract interface class org/blackaddons/api/AddonHandle : java/lang/AutoCloseable {
+	public abstract fun close ()V
 }
 
 public final class org/blackaddons/api/Assertion {
@@ -1864,6 +1871,7 @@ public final class org/blackaddons/api/feature/CategoryRegistry {
 	public final fun getAll ()Ljava/util/List;
 	public final fun of (Ljava/lang/String;)Lorg/blackaddons/api/feature/FeatureCategory;
 	public final fun register (Ljava/lang/String;Ljava/util/List;)Ljava/util/List;
+	public final fun unregister (Ljava/lang/String;Ljava/util/List;)V
 }
 
 public class org/blackaddons/api/feature/Feature : org/blackaddons/api/feature/MenuActionProvider, org/blackaddons/api/feature/settings/SettingProvider {
@@ -1876,6 +1884,7 @@ public class org/blackaddons/api/feature/Feature : org/blackaddons/api/feature/M
 	public fun boolean (Ljava/lang/String;ZLjava/lang/String;)Lorg/blackaddons/api/feature/settings/impl/BooleanSetting;
 	public fun button (Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Ljava/lang/String;)Lorg/blackaddons/api/feature/settings/impl/ButtonSetting;
 	public fun color (Ljava/lang/String;Ljava/awt/Color;ZLjava/lang/String;Z)Lorg/blackaddons/api/feature/settings/impl/ColorSetting;
+	public final fun deactivateOnUnload ()V
 	public fun getCategory ()Lorg/blackaddons/api/feature/FeatureCategory;
 	public final fun getConfigSettings ()Ljava/util/Set;
 	public final fun getDescription ()Ljava/lang/String;
@@ -7582,6 +7591,7 @@ public final class org/blackaddons/api/util/I18n {
 	public final fun plural (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public static synthetic fun plural$default (Lorg/blackaddons/api/util/I18n;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
 	public final fun register (Ljava/lang/String;)V
+	public final fun registerSource (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun scope (Ljava/lang/String;)Lorg/blackaddons/api/util/LangScope;
 	public final fun slug (Ljava/lang/String;)Ljava/lang/String;
 	public final fun steps (I)Ljava/lang/String;
@@ -7589,6 +7599,7 @@ public final class org/blackaddons/api/util/I18n {
 	public final fun tr (Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 	public final fun trOr (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public final fun trOr (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
+	public final fun unregisterSource (Ljava/lang/String;)V
 }
 
 public final class org/blackaddons/api/util/LangScope {

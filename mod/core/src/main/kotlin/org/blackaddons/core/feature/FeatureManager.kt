@@ -3,6 +3,7 @@ package org.blackaddons.core.feature
 import io.github.classgraph.ClassGraph
 import io.github.classgraph.ClassInfo
 import org.blackaddons.api.Addon
+import org.blackaddons.api.AddonHandle
 import org.blackaddons.api.actions.StepFlag
 import org.blackaddons.api.actions.StepType
 import org.blackaddons.api.event.EventListener
@@ -15,9 +16,16 @@ import org.blackaddons.api.hud.HudElement
 import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.dev.DevFlags
 import org.blackaddons.core.actions.StepTypes
+import org.blackaddons.core.config.BlackaddonsConfig
 import org.blackaddons.core.log.Log
+import org.blackaddons.core.ui.tab.ClickGuiState
+import java.io.InputStream
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Finds [Feature] objects with ClassGraph under the host packages and each registered [Addon]'s package, then wires
@@ -35,17 +43,25 @@ object FeatureManager {
     private const val STEP_TYPE_FQN = "org.blackaddons.api.actions.StepType"
     private const val STEP_FLAG_FQN = "org.blackaddons.api.actions.StepFlag"
 
-    val features = linkedSetOf<Feature>()
+    val features: MutableSet<Feature> = CopyOnWriteArraySet()
     val hudElements: MutableList<HudElement> = CopyOnWriteArrayList()
 
-    private val addonIds = mutableMapOf<Feature, String>()
-    private val extensions = mutableMapOf<Feature, MutableList<FeatureExtension>>()
-    private val hudAddonIds = mutableMapOf<HudElement, String>()
+    private val addonIds = ConcurrentHashMap<Feature, String>()
+    private val extensions = ConcurrentHashMap<Feature, MutableList<FeatureExtension>>()
+    private val hudAddonIds = ConcurrentHashMap<HudElement, String>()
+    private val registrationValidator = FeatureRegistrationValidator()
 
     var loadedAddons: List<String> = emptyList()
         private set
 
     private var initialized = false
+    @Volatile
+    private var activated = false
+
+    private val dynamicVersion = AtomicLong(0L)
+
+    /** Incremented whenever features or categories are dynamically registered or unregistered. */
+    val registryVersion: Long get() = dynamicVersion.get()
 
     /** Null for first-party. Gives config keys a namespace, so classes with the same name don't collide. */
     fun addonIdOf(feature: Feature): String? = addonIds[feature]
@@ -68,7 +84,6 @@ object FeatureManager {
         synchronized(addonModIds) { acceptedRegistrations.forEach { addonModIds[it.addon] = it.modId } }
         val accepted = acceptedRegistrations.map { it.addon }
         registerAddonCategories(accepted)
-        val registrationValidator = FeatureRegistrationValidator()
         val packages = (HOST_PACKAGES + accepted.map { it::class.java.packageName })
             .filter { it.isNotBlank() }
             .distinct()
@@ -181,6 +196,7 @@ object FeatureManager {
 
     /** Syncs every feature with the config. Separate from [init], because discovery runs before the config. Idempotent. */
     fun activate() {
+        activated = true
         for (feature in features) {
             try {
                 feature.activate()
@@ -188,6 +204,126 @@ object FeatureManager {
                 Log.main.error("Failed to activate feature ${feature.id}", t)
             }
         }
+    }
+
+    /**
+     * Registers [categories], [dynamicFeatures], [dynamicExtensions] and optional in-memory [resources]
+     * at runtime by direct reference (no package scan). Restores preserved config fragments and activates
+     * features if the host has already activated.
+     */
+    @Synchronized
+    fun registerDynamic(
+        addonId: String,
+        categories: List<FeatureCategory>,
+        dynamicFeatures: List<Feature>,
+        dynamicExtensions: List<FeatureExtension>,
+        resources: ((String) -> InputStream?)?,
+    ): AddonHandle {
+        val registeredResources = resources != null
+        if (resources != null) I18n.registerSource(addonId, resources)
+
+        val refusedCategories = CategoryRegistry.register(addonId, categories).toSet()
+        refusedCategories.forEach { refused ->
+            Log.main.error("Addon '{}' declares category '{}', which is already taken", addonId, refused.id)
+        }
+        val acceptedCategories = categories.filterNot { it in refusedCategories }
+
+        val acceptedFeatures = mutableListOf<Feature>()
+        val acceptedHuds = mutableListOf<HudElement>()
+        for (feature in dynamicFeatures) {
+            try {
+                feature.effectiveSection
+                feature.initialize()
+                registrationValidator.rejectionFor(feature, addonId)?.let { reason ->
+                    Log.main.error("Refusing dynamic feature '{}' - {}", feature.id, reason)
+                    continue
+                }
+                addonIds[feature] = addonId
+                features.add(feature)
+                acceptedFeatures += feature
+                feature.hudElements.forEach { hud ->
+                    hudAddonIds[hud] = addonId
+                    hudElements += hud
+                    acceptedHuds += hud
+                }
+            } catch (t: Throwable) {
+                Log.main.error("Failed to initialize dynamic feature '${feature.id}'", t)
+            }
+        }
+
+        val acceptedExtensions = mutableListOf<Pair<FeatureExtension, Set<EventListener<*>>>>()
+        for (ext in dynamicExtensions) {
+            if (ext.host !in features) {
+                Log.main.error("Refusing dynamic extension '{}' - its host '{}' is not registered", ext.id, ext.host.id)
+                continue
+            }
+            val hostListeners = ext.host.listeners.toSet()
+            try {
+                ext.initialize()
+                registrationValidator.rejectionFor(ext)?.let { reason ->
+                    Log.main.error("Refusing dynamic extension '{}' - {}", ext.id, reason)
+                    withdraw(ext, hostListeners)
+                    continue
+                }
+                extensions.computeIfAbsent(ext.host) { CopyOnWriteArrayList() } += ext
+                acceptedExtensions += ext to hostListeners
+            } catch (t: Throwable) {
+                Log.main.error("Failed to initialize dynamic extension '${ext.id}'", t)
+                withdraw(ext, hostListeners)
+            }
+        }
+
+        BlackaddonsConfig.applyPending(acceptedFeatures, acceptedHuds)
+        if (activated) {
+            acceptedFeatures.forEach { feature ->
+                try {
+                    feature.activate()
+                } catch (t: Throwable) {
+                    Log.main.error("Failed to activate dynamic feature '${feature.id}'", t)
+                }
+            }
+        }
+
+        dynamicVersion.incrementAndGet()
+
+        val closed = AtomicBoolean(false)
+        return object : AddonHandle {
+            override fun close() {
+                if (!closed.compareAndSet(false, true)) return
+                unregisterDynamic(addonId, acceptedCategories, acceptedFeatures, acceptedHuds, acceptedExtensions, registeredResources)
+            }
+        }
+    }
+
+    @Synchronized
+    private fun unregisterDynamic(
+        addonId: String,
+        categories: List<FeatureCategory>,
+        dynamicFeatures: List<Feature>,
+        dynamicHuds: List<HudElement>,
+        dynamicExtensions: List<Pair<FeatureExtension, Set<EventListener<*>>>>,
+        registeredResources: Boolean,
+    ) {
+        BlackaddonsConfig.preserveOnUnregister(dynamicFeatures, dynamicHuds)
+        for ((ext, hostListeners) in dynamicExtensions) {
+            extensions[ext.host]?.remove(ext)
+            withdraw(ext, hostListeners)
+        }
+        for (feature in dynamicFeatures) {
+            feature.deactivateOnUnload()
+            features.remove(feature)
+            addonIds.remove(feature)
+            extensions.remove(feature)
+            registrationValidator.remove(feature, addonId)
+        }
+        for (hud in dynamicHuds) {
+            hudElements.remove(hud)
+            hudAddonIds.remove(hud)
+        }
+        if (categories.isNotEmpty()) CategoryRegistry.unregister(addonId, categories)
+        if (registeredResources) I18n.unregisterSource(addonId)
+        ClickGuiState.forget(categories, dynamicFeatures)
+        dynamicVersion.incrementAndGet()
     }
 
     /** Before any feature is constructed, so package segments resolve against addon tabs. */

@@ -54,6 +54,11 @@ internal class FeatureRegistrationValidator {
         return null
     }
 
+    fun remove(feature: Feature, addonId: String?) {
+        featureKeys -= FeatureKey(addonId, feature.id)
+        feature.hudElements.forEach { hudKeys -= HudKey(addonId, it.name) }
+    }
+
     private data class FeatureKey(val addonId: String?, val id: String)
     private data class HudKey(val addonId: String?, val name: String)
 }

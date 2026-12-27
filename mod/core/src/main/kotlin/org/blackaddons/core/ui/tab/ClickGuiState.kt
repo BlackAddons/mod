@@ -22,6 +22,15 @@ internal object ClickGuiState {
 
     fun tabIndex(tabs: List<Tab>): Int? = tabs.indexOfFirst { it is ContentTab && it.id == tab }.takeIf { it >= 0 }
 
+    /** Drops cached state for dynamically unregistered addon categories/features so their classloader can be GC'd. */
+    fun forget(categories: Collection<FeatureCategory>, features: Collection<Feature>) {
+        categories.forEach {
+            scroll.remove(it)
+            collapsed.remove(it)
+        }
+        features.forEach(rows::remove)
+    }
+
     /** In place, because an open ClickGUI holds these sets and animates to the cleared state. */
     fun clear() {
         tab = null

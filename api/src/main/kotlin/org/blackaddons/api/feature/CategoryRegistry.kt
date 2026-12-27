@@ -20,12 +20,24 @@ object CategoryRegistry {
     fun addonIdOf(category: FeatureCategory): String? = addonOwners[category.id]
 
     /** Registers [addonId]'s categories; returns the ones refused because the id was taken. */
+    @Synchronized
     fun register(addonId: String, categories: List<FeatureCategory>): List<FeatureCategory> =
         categories.filterNot { category ->
             (byId.putIfAbsent(category.id, category) == null).also { fresh ->
                 if (fresh) addonOwners[category.id] = addonId
             }
         }
+
+    /** Removes [categories] owned by [addonId]; ignores host categories or those owned by another addon. */
+    @Synchronized
+    fun unregister(addonId: String, categories: List<FeatureCategory>) {
+        for (category in categories) {
+            if (addonOwners[category.id] == addonId) {
+                byId.remove(category.id)
+                addonOwners.remove(category.id)
+            }
+        }
+    }
 
     internal fun infer(cls: Class<*>): FeatureCategory {
         val pkg = cls.`package`?.name ?: error("Feature ${cls.simpleName} has no package")

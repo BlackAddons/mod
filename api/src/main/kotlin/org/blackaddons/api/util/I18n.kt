@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.blackaddons.api.Platform
 import org.blackaddons.api.log.Log
+import java.io.InputStream
 import kotlin.math.abs
 
 /**
@@ -27,6 +28,7 @@ object I18n {
     private const val KEY_ROOT = "blackaddons"
 
     private val namespaces = LinkedHashSet<String>()
+    private val sources = HashMap<String, (String) -> InputStream?>()
 
     @Volatile
     private var strings: Map<String, String> = emptyMap()
@@ -40,6 +42,25 @@ object I18n {
     fun register(namespace: String) {
         if (!namespaces.add(namespace)) return
         loadedLocale = null
+    }
+
+    /**
+     * Registers an in-memory resource [loader] for `lang/<namespace>/<locale>.json` (used by dynamically loaded
+     * addons whose bundles are not on the classpath). Replaces any earlier loader for [namespace] and reloads.
+     */
+    @Synchronized
+    fun registerSource(namespace: String, loader: (String) -> InputStream?) {
+        namespaces.add(namespace)
+        sources[namespace] = loader
+        loadedLocale = null
+    }
+
+    /** Removes a dynamic resource source registered via [registerSource] and reloads translations. */
+    @Synchronized
+    fun unregisterSource(namespace: String) {
+        if (sources.remove(namespace) != null) {
+            loadedLocale = null
+        }
     }
 
     fun tr(key: String): String = lookup(key) ?: key
@@ -143,7 +164,11 @@ object I18n {
 
     private fun read(namespace: String, locale: String): Map<String, String>? {
         val path = "/lang/$namespace/$locale.json"
-        val stream = I18n::class.java.getResourceAsStream(path) ?: return null
+        val source = sources[namespace]
+        val stream = source?.invoke(path.removePrefix("/"))
+            ?: source?.invoke(path)
+            ?: I18n::class.java.getResourceAsStream(path)
+            ?: return null
         return runCatching {
             val root = stream.use { JsonParser.parseReader(it.reader()) }
             val flat = HashMap<String, String>()

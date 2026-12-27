@@ -119,6 +119,21 @@ open class Feature(
         }
     }
 
+    /**
+     * Unregisters listeners and runs [onDisable] if currently active, without changing [enabled].
+     * Used when a dynamically registered feature is unloaded so its saved toggle state stays intact.
+     */
+    fun deactivateOnUnload() {
+        if (!active) return
+        active = false
+        listeners.forEach(EventListener<*>::unregister)
+        try {
+            onDisable()
+        } catch (t: Throwable) {
+            Log.main.error("Feature '$id' threw in onDisable", t)
+        }
+    }
+
     /** Register listeners and HUD elements here. Called before the first enable. */
     open fun init() {}
 
