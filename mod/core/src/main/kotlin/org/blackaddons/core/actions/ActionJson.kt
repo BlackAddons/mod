@@ -4,6 +4,7 @@ import com.google.gson.*
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
+import org.blackaddons.api.actions.StepType
 import org.blackaddons.api.input.InputBinding
 
 /**
@@ -72,13 +73,18 @@ internal object ActionJson {
             if (value.triggeredBy != blank.triggeredBy) tree.add("triggeredBy", gson.toJsonTree(value.triggeredBy))
             tree.addProperty("type", value.typeId)
             if (value.delaySeconds != blank.delaySeconds) tree.addProperty("delaySeconds", value.delaySeconds)
-            params(value.params).entrySet().forEach { (name, element) -> tree.add(name, element) }
+            params(value.type, value.params).entrySet().forEach { (name, element) -> tree.add(name, element) }
             value.extras.entrySet().forEach { (name, element) -> tree.add(name, element) }
             elements.write(out, tree)
         }
 
-        private fun params(params: Any): JsonObject {
-            if (params is JsonObject) return params
+        private fun params(type: StepType<*>?, params: Any): JsonObject {
+            if (params is JsonObject) {
+                val defaults = (type?.newParams() as? JsonObject) ?: return params
+                val compacted = params.deepCopy()
+                compacted.entrySet().removeIf { (name, element) -> defaults[name] == element }
+                return compacted
+            }
             val tree = gson.toJsonTree(params).asJsonObject
             val defaults = StepTypes.defaultsOf(params.javaClass)?.let { gson.toJsonTree(it).asJsonObject } ?: return tree
             tree.entrySet().removeIf { (name, element) -> defaults[name] == element }

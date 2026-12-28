@@ -43,6 +43,10 @@ abstract class AbstractContainerOverlays : ContainerOverlayRegistry, Installable
         overlays.add(overlay)
     }
 
+    override fun unregister(overlay: ContainerOverlay) {
+        overlays.remove(overlay)
+    }
+
     override fun install() {
         EventListener(RenderScreenBodyEvent::class.java, EventPriority.NORMAL) {
             (event.screen as? AbstractContainerScreen<*>)?.let { draw(it, event.graphics, event.mouseX, event.mouseY) }

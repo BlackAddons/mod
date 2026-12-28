@@ -10,6 +10,9 @@ import org.blackaddons.api.ui.widget.MouseScrollInput
 interface ContainerOverlayRegistry {
     /** Active whenever [ContainerOverlay.appliesTo] matches the open container. */
     fun register(overlay: ContainerOverlay)
+
+    /** Removes a previously registered [overlay]. No-op if not present. */
+    fun unregister(overlay: ContainerOverlay) {}
 }
 
 interface ContainerOverlay {

@@ -4,6 +4,7 @@ import io.github.classgraph.ClassGraph
 import io.github.classgraph.ClassInfo
 import org.blackaddons.api.Addon
 import org.blackaddons.api.AddonHandle
+import org.blackaddons.api.Platform
 import org.blackaddons.api.actions.StepFlag
 import org.blackaddons.api.actions.StepType
 import org.blackaddons.api.event.EventListener
@@ -12,6 +13,7 @@ import org.blackaddons.api.feature.Feature
 import org.blackaddons.api.feature.FeatureCategory
 import org.blackaddons.api.feature.FeatureExtension
 import org.blackaddons.api.feature.annotations.DevOnly
+import org.blackaddons.api.gui.ContainerOverlay
 import org.blackaddons.api.hud.HudElement
 import org.blackaddons.api.util.I18n
 import org.blackaddons.api.util.dev.DevFlags
@@ -65,6 +67,8 @@ object FeatureManager {
 
     /** Null for first-party. Gives config keys a namespace, so classes with the same name don't collide. */
     fun addonIdOf(feature: Feature): String? = addonIds[feature]
+
+    fun featureById(id: String): Feature? = features.firstOrNull { it.id == id }
 
     fun init(registrations: List<AddonRegistration> = emptyList()) {
         if (initialized) {
@@ -217,7 +221,10 @@ object FeatureManager {
         categories: List<FeatureCategory>,
         dynamicFeatures: List<Feature>,
         dynamicExtensions: List<FeatureExtension>,
-        resources: ((String) -> InputStream?)?,
+        stepTypes: List<StepType<*>> = emptyList(),
+        stepFlags: List<StepFlag> = emptyList(),
+        containerOverlays: List<ContainerOverlay> = emptyList(),
+        resources: ((String) -> InputStream?)? = null,
     ): AddonHandle {
         val registeredResources = resources != null
         if (resources != null) I18n.registerSource(addonId, resources)
@@ -273,6 +280,37 @@ object FeatureManager {
             }
         }
 
+        val acceptedStepTypes = mutableListOf<StepType<*>>()
+        for (type in stepTypes) {
+            val reason = StepTypes.register(type)
+            if (reason != null) {
+                Log.main.error("Refusing dynamic action step type '{}' - {}", type.id, reason)
+            } else {
+                acceptedStepTypes += type
+            }
+        }
+
+        val acceptedStepFlags = mutableListOf<StepFlag>()
+        for (flag in stepFlags) {
+            val reason = StepTypes.register(flag)
+            if (reason != null) {
+                Log.main.error("Refusing dynamic action step flag '{}' - {}", flag.id, reason)
+            } else {
+                acceptedStepFlags += flag
+            }
+        }
+
+        val acceptedOverlays = mutableListOf<ContainerOverlay>()
+        if (containerOverlays.isNotEmpty()) {
+            val registry = runCatching { Platform.containerOverlays }.getOrNull()
+            if (registry != null) {
+                for (overlay in containerOverlays) {
+                    registry.register(overlay)
+                    acceptedOverlays += overlay
+                }
+            }
+        }
+
         BlackaddonsConfig.applyPending(acceptedFeatures, acceptedHuds)
         if (activated) {
             acceptedFeatures.forEach { feature ->
@@ -290,7 +328,17 @@ object FeatureManager {
         return object : AddonHandle {
             override fun close() {
                 if (!closed.compareAndSet(false, true)) return
-                unregisterDynamic(addonId, acceptedCategories, acceptedFeatures, acceptedHuds, acceptedExtensions, registeredResources)
+                unregisterDynamic(
+                    addonId,
+                    acceptedCategories,
+                    acceptedFeatures,
+                    acceptedHuds,
+                    acceptedExtensions,
+                    acceptedStepTypes,
+                    acceptedStepFlags,
+                    acceptedOverlays,
+                    registeredResources,
+                )
             }
         }
     }
@@ -302,9 +350,18 @@ object FeatureManager {
         dynamicFeatures: List<Feature>,
         dynamicHuds: List<HudElement>,
         dynamicExtensions: List<Pair<FeatureExtension, Set<EventListener<*>>>>,
+        dynamicStepTypes: List<StepType<*>>,
+        dynamicStepFlags: List<StepFlag>,
+        dynamicOverlays: List<ContainerOverlay>,
         registeredResources: Boolean,
     ) {
         BlackaddonsConfig.preserveOnUnregister(dynamicFeatures, dynamicHuds)
+        if (dynamicOverlays.isNotEmpty()) {
+            val registry = runCatching { Platform.containerOverlays }.getOrNull()
+            dynamicOverlays.forEach { registry?.unregister(it) }
+        }
+        dynamicStepFlags.forEach(StepTypes::unregister)
+        dynamicStepTypes.forEach(StepTypes::unregister)
         for ((ext, hostListeners) in dynamicExtensions) {
             extensions[ext.host]?.remove(ext)
             withdraw(ext, hostListeners)

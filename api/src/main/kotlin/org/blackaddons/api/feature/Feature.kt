@@ -54,10 +54,10 @@ open class Feature(
     private val alwaysActive = this::class.java.isAnnotationPresent(AlwaysActive::class.java)
 
     /** UI hides the toggle for [AlwaysActive] features. */
-    val isAlwaysActive: Boolean get() = alwaysActive
+    open val isAlwaysActive: Boolean get() = alwaysActive
 
     /** What keybinds, HUD and control requests should check instead of [enabled]. */
-    val isRunning: Boolean get() = enabled || alwaysActive
+    val isRunning: Boolean get() = enabled || isAlwaysActive
 
     /**
      * Subcategory, which also decides [category]:
@@ -92,7 +92,7 @@ open class Feature(
      * at discovery; the manager calls it after every config read.
      */
     fun activate() {
-        val shouldRun = enabled || alwaysActive
+        val shouldRun = enabled || isAlwaysActive
         if (shouldRun == active) return
         active = shouldRun
         if (shouldRun) {

@@ -10,6 +10,9 @@ interface CommandHost {
     /** Registers `/[name]`. [aliases] get the same tree, e.g. `register("blackaddons", "b") { ... }`. */
     fun register(name: String, vararg aliases: String, build: CommandBuilder.() -> Unit)
 
+    /** Removes `/[name]` and any listed [aliases] from future and active client command dispatchers. */
+    fun unregister(name: String, vararg aliases: String) {}
+
     /**
      * Pushes dynamic aliases (e.g. Shortcut Actions) into the dispatcher for highlighting and tab completion.
      */

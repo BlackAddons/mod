@@ -1,5 +1,6 @@
 package org.blackaddons.platform.impl.command
 
+import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.*
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -45,6 +46,8 @@ abstract class AbstractMinecraftCommands(
     private data class Pending(val name: String, val build: CommandBuilder.() -> Unit)
     // Registered from any thread, walked by the callback.
     private val pending = CopyOnWriteArrayList<Pending>()
+    @Volatile
+    private var activeDispatcher: CommandDispatcher<FabricClientCommandSource>? = null
     private val dynamicAliases = mutableListOf<DynamicAlias>()
     private val registeredAliasNames = mutableSetOf<String>()
     private val displacedAliasNodes = mutableMapOf<String, CommandNode<SuggestionSource>>()
@@ -53,13 +56,9 @@ abstract class AbstractMinecraftCommands(
 
     init {
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
+            activeDispatcher = dispatcher
             for ((name, build) in pending) {
-                // One malformed tree shouldn't block later commands.
-                runCatching {
-                    val root = commands.literal(name)
-                    BrigadierCommandBuilder(commands, root).apply(build)
-                    dispatcher.register(root)
-                }.onFailure { Log.main.error("Failed to register command '/{}'", name, it) }
+                registerOn(dispatcher, name, build)
             }
         }
 
@@ -68,10 +67,37 @@ abstract class AbstractMinecraftCommands(
         }
     }
 
+    private fun registerOn(
+        dispatcher: CommandDispatcher<FabricClientCommandSource>,
+        name: String,
+        build: CommandBuilder.() -> Unit,
+    ) {
+        // One malformed tree shouldn't block later commands.
+        runCatching {
+            val root = commands.literal(name)
+            BrigadierCommandBuilder(commands, root).apply(build)
+            dispatcher.register(root)
+        }.onFailure { Log.main.error("Failed to register command '/{}'", name, it) }
+    }
+
     override fun register(name: String, vararg aliases: String, build: CommandBuilder.() -> Unit) {
-        pending += Pending(name, build)
-        // Rebuilt per alias, because Brigadier root redirects misbehave with argument-less executes.
-        for (alias in aliases) pending += Pending(alias, build)
+        val names = listOf(name) + aliases.toList()
+        for (entry in names) pending += Pending(entry, build)
+        val dispatcher = activeDispatcher ?: return
+        Minecraft.getInstance().execute {
+            if (activeDispatcher !== dispatcher) return@execute
+            for (entry in names) registerOn(dispatcher, entry, build)
+        }
+    }
+
+    override fun unregister(name: String, vararg aliases: String) {
+        val targets = (listOf(name) + aliases.toList()).toSet()
+        pending.removeIf { it.name in targets }
+        val dispatcher = activeDispatcher ?: return
+        Minecraft.getInstance().execute {
+            if (activeDispatcher !== dispatcher) return@execute
+            for (target in targets) removeCommandNode(dispatcher.root, target)
+        }
     }
 
     override fun syncDynamicAliases(aliases: List<DynamicAlias>) {
