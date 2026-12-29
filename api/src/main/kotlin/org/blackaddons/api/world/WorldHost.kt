@@ -97,10 +97,7 @@ interface WorldHost {
     /** Sorted, e.g. `"minecraft:flame"`. */
     val registeredParticleIds: List<String>
 
-    /**
-     * Shows a particle, speed in blocks per tick. `minecraft:dust` won't show cuz it needs extra data, 
-	 * i cba (at least rn). Don't spawn a type from its own `ParticleSpawnEvent`, it won't stop.
-     */
+    /** Shows a particle, speed in blocks per tick. Don't spawn a type from its own `ParticleSpawnEvent`, it won't stop. */
     fun spawnParticle(
         id: String,
         x: Double,
@@ -110,7 +107,17 @@ interface WorldHost {
         vy: Double = 0.0,
         vz: Double = 0.0,
         lifetimeTicks: Int? = null,
-    ) {}
+    ) {
+        val velocity = Vec3d(vx, vy, vz).takeIf { vx != 0.0 || vy != 0.0 || vz != 0.0 }
+        spawnParticle(id, x, y, z, ParticleStyle(velocity, lifetimeTicks = lifetimeTicks))
+    }
+
+    /**
+     * Same, but you can style it. [particle] is whatever `/particle` takes, so
+     * `minecraft:dust{color:[1.0,0.4,0.7],scale:2.0}` works too. False if the game can't read it.
+	 * if there's a better way to do this... lmk :3
+     */
+    fun spawnParticle(particle: String, x: Double, y: Double, z: Double, style: ParticleStyle): Boolean = false
 
     /** Creative tab order. */
     val registeredBlocks: List<BlockCatalogEntry> get() = emptyList()

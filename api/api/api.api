@@ -8230,6 +8230,31 @@ public final class org/blackaddons/api/world/ItemInfo {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class org/blackaddons/api/world/ParticleStyle {
+	public fun <init> ()V
+	public fun <init> (Lorg/blackaddons/api/world/Vec3d;DDLjava/lang/Boolean;Ljava/lang/Integer;FLjava/awt/Color;)V
+	public synthetic fun <init> (Lorg/blackaddons/api/world/Vec3d;DDLjava/lang/Boolean;Ljava/lang/Integer;FLjava/awt/Color;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lorg/blackaddons/api/world/Vec3d;
+	public final fun component2 ()D
+	public final fun component3 ()D
+	public final fun component4 ()Ljava/lang/Boolean;
+	public final fun component5 ()Ljava/lang/Integer;
+	public final fun component6 ()F
+	public final fun component7 ()Ljava/awt/Color;
+	public final fun copy (Lorg/blackaddons/api/world/Vec3d;DDLjava/lang/Boolean;Ljava/lang/Integer;FLjava/awt/Color;)Lorg/blackaddons/api/world/ParticleStyle;
+	public static synthetic fun copy$default (Lorg/blackaddons/api/world/ParticleStyle;Lorg/blackaddons/api/world/Vec3d;DDLjava/lang/Boolean;Ljava/lang/Integer;FLjava/awt/Color;ILjava/lang/Object;)Lorg/blackaddons/api/world/ParticleStyle;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCollides ()Ljava/lang/Boolean;
+	public final fun getColor ()Ljava/awt/Color;
+	public final fun getFriction ()D
+	public final fun getGravity ()D
+	public final fun getLifetimeTicks ()Ljava/lang/Integer;
+	public final fun getScale ()F
+	public final fun getVelocity ()Lorg/blackaddons/api/world/Vec3d;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class org/blackaddons/api/world/SkyLook {
 	public fun <init> (Lorg/blackaddons/api/world/SkyStyle;Ljava/awt/Color;Ljava/awt/Color;Ljava/awt/Color;Ljava/awt/Color;Ljava/awt/Color;F)V
 	public final fun getGlow ()Ljava/awt/Color;
@@ -8359,6 +8384,7 @@ public abstract interface class org/blackaddons/api/world/WorldHost {
 	public fun skullOwnerId (III)Ljava/lang/String;
 	public fun snapshot (Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
 	public fun spawnParticle (Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
+	public fun spawnParticle (Ljava/lang/String;DDDLorg/blackaddons/api/world/ParticleStyle;)Z
 	public static synthetic fun spawnParticle$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;ILjava/lang/Object;)V
 }
 
@@ -8384,6 +8410,7 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 	public static fun skullOwnerId (Lorg/blackaddons/api/world/WorldHost;III)Ljava/lang/String;
 	public static fun snapshot (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
 	public static fun spawnParticle (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
+	public static fun spawnParticle (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDLorg/blackaddons/api/world/ParticleStyle;)Z
 	public static synthetic fun spawnParticle$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;ILjava/lang/Object;)V
 }
 

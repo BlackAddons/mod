@@ -1,14 +1,17 @@
 package org.blackaddons.platform.impl.world
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.serialization.Dynamic
 import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.SectionPos
+import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
+import net.minecraft.nbt.TagParser
 import net.minecraft.resources.Identifier
 import net.minecraft.util.datafix.fixes.BlockStateData
 import net.minecraft.world.InteractionHand
@@ -226,17 +229,28 @@ abstract class AbstractMinecraftWorld : WorldHost {
             BuiltInRegistries.PARTICLE_TYPE.keySet().map { it.toString() }.sorted()
         }
 
-    override fun spawnParticle(
-        id: String, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double, lifetimeTicks: Int?,
-    ) {
-        val type = Identifier.tryParse(id)?.let(BuiltInRegistries.PARTICLE_TYPE::getValue) as? SimpleParticleType ?: return
+    override fun spawnParticle(particle: String, x: Double, y: Double, z: Double, style: ParticleStyle): Boolean {
+        val options = particleOptions(particle) ?: return false
         onClient { mc ->
             if (mc.level == null) return@onClient
-            val particle = mc.particleEngine.createParticle(type, x, y, z, vx, vy, vz) ?: return@onClient
-            // Cherry leaves and couple of other particles have a speed multiplier baked in, soooo... i'll fix it later.
-            if (vx != 0.0 || vy != 0.0 || vz != 0.0) particle.setParticleSpeed(vx, vy, vz)
-            lifetimeTicks?.let(particle::setLifetime)
+            // Some types read it as a size or an offset :sob:
+            val spawned = mc.particleEngine.createParticle(options, x, y, z, 0.0, 0.0, 0.0) ?: return@onClient
+            (spawned as StyledParticle).setBlackaddonsStyler(ParticleStyler(spawned, style))
         }
+        return true
+    }
+
+    // 26.4 changed how the game's own parser is called.
+    private fun particleOptions(text: String): ParticleOptions? {
+        val registries = mc.level?.registryAccess() ?: return null
+        val type = Identifier.tryParse(text.substringBefore('{'))?.let(BuiltInRegistries.PARTICLE_TYPE::getValue) ?: return null
+        if (type is SimpleParticleType) return type
+        val data = try {
+            TagParser.parseCompoundFully("{" + text.substringAfter('{', "}"))
+        } catch (_: CommandSyntaxException) {
+            return null
+        }
+        return type.codec().codec().parse(registries.createSerializationContext(NbtOps.INSTANCE), data).result().orElse(null)
     }
 
     override val registeredBlocks: List<BlockCatalogEntry>

@@ -14,4 +14,22 @@ public interface ParticleAccessor {
 
     @Accessor("z")
     double getZ();
+
+    @Accessor("xo")
+    void setXo(double xo);
+
+    @Accessor("yo")
+    void setYo(double yo);
+
+    @Accessor("zo")
+    void setZo(double zo);
+
+    @Accessor("hasPhysics")
+    void setHasPhysics(boolean hasPhysics);
+
+    @Accessor("onGround")
+    boolean isOnGround();
+
+    @Accessor("removed")
+    void setRemoved(boolean removed);
 }

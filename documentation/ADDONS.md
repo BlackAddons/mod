@@ -51,7 +51,7 @@ your `Addon.categories` declares with id `myaddon`.
 | Area, profile, server changes | `AreaChangeEvent`, `ProfileChangeEvent`, `ServerJoinEvent`, `ServerLeaveEvent` |
 | Titles, sounds, menu items | `TitleEvent`, `SoundPlayEvent`, `ContainerUpdateEvent` |
 | Change or hide player names | `PlayerNameEvent` |
-| Hide or replace particles | `ParticleSpawnEvent`, `Platform.world.spawnParticle` |
+| Hide, replace or restyle particles | `ParticleSpawnEvent`, `Platform.world.spawnParticle`, `ParticleStyle` |
 | HTTP | `Platform.http` (callback on the client thread) |
 | Work that blocks | `OffThread`, `LatestJob` |
 | Your own files | `AddonContext.dataDir` (handed to `onLoad`) |
