@@ -50,6 +50,7 @@ your `Addon.categories` declares with id `myaddon`.
 | The dungeon run, rooms, secrets | `Dungeon.run`, `.team`, `.score`, `.layout` (`secretSpots`, `toWorld`) |
 | Area, profile, server changes | `AreaChangeEvent`, `ProfileChangeEvent`, `ServerJoinEvent`, `ServerLeaveEvent` |
 | Titles, sounds, menu items | `TitleEvent`, `SoundPlayEvent`, `ContainerUpdateEvent` |
+| Change or hide player names | `PlayerNameEvent` |
 | HTTP | `Platform.http` (callback on the client thread) |
 | Work that blocks | `OffThread`, `LatestJob` |
 | Your own files | `AddonContext.dataDir` (handed to `onLoad`) |

@@ -2,6 +2,8 @@ package org.blackaddons.core.cosmetics
 
 import org.blackaddons.api.Platform
 import org.blackaddons.api.cosmetics.*
+import org.blackaddons.api.event.EventBus
+import org.blackaddons.api.event.render.PlayerNameEvent
 import org.blackaddons.core.backend.auth.HostMojangSession
 import org.blackaddons.core.cosmetics.mesh.NpcCatEars
 import org.blackaddons.core.cosmetics.store.CosmeticStore
@@ -21,10 +23,9 @@ object PlayerCosmetics : CosmeticHost {
     override fun scaleFor(uuid: UUID?): Scale? = PlayerScale.of(uuid)
 
     override fun nameFor(uuid: UUID?): Cosmetic? {
-        if (uuid != null && uuid == Platform.player.uuid) {
-            CustomNickname.local()?.let { return it }
-        }
-        return server(uuid)
+        uuid ?: return null
+        val local = if (uuid == Platform.player.uuid) CustomNickname.local() else null
+        return EventBus.post(PlayerNameEvent(uuid, local ?: server(uuid))).cosmetic
     }
 
     /** For UIs that know a player by name (dungeon map, leap menu): [uuid] if known, else one seen this session. */

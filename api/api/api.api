@@ -14,16 +14,18 @@ public final class org/blackaddons/api/Addon$DefaultImpls {
 }
 
 public abstract interface class org/blackaddons/api/AddonContext {
+	public fun featureById (Ljava/lang/String;)Lorg/blackaddons/api/feature/Feature;
 	public abstract fun getAddonId ()Ljava/lang/String;
 	public abstract fun getDataDir ()Ljava/nio/file/Path;
-	public abstract fun register (Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lorg/blackaddons/api/AddonHandle;
-	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
+	public abstract fun register (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Lorg/blackaddons/api/AddonHandle;
+	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
 	public abstract fun requestAssertion (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun requestAssertion$default (Lorg/blackaddons/api/AddonContext;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class org/blackaddons/api/AddonContext$DefaultImpls {
-	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
+	public static fun featureById (Lorg/blackaddons/api/AddonContext;Ljava/lang/String;)Lorg/blackaddons/api/feature/Feature;
+	public static synthetic fun register$default (Lorg/blackaddons/api/AddonContext;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/AddonHandle;
 	public static synthetic fun requestAssertion$default (Lorg/blackaddons/api/AddonContext;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
@@ -623,6 +625,11 @@ public abstract interface class org/blackaddons/api/commands/CommandContext {
 public abstract interface class org/blackaddons/api/commands/CommandHost {
 	public abstract fun register (Ljava/lang/String;[Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public abstract fun syncDynamicAliases (Ljava/util/List;)V
+	public fun unregister (Ljava/lang/String;[Ljava/lang/String;)V
+}
+
+public final class org/blackaddons/api/commands/CommandHost$DefaultImpls {
+	public static fun unregister (Lorg/blackaddons/api/commands/CommandHost;Ljava/lang/String;[Ljava/lang/String;)V
 }
 
 public final class org/blackaddons/api/commands/CommandHostKt {
@@ -1482,6 +1489,13 @@ public final class org/blackaddons/api/event/render/ParticleSpawnEvent : org/bla
 	public fun setCancelled (Z)V
 }
 
+public final class org/blackaddons/api/event/render/PlayerNameEvent : org/blackaddons/api/event/Event {
+	public fun <init> (Ljava/util/UUID;Lorg/blackaddons/api/cosmetics/Cosmetic;)V
+	public final fun getCosmetic ()Lorg/blackaddons/api/cosmetics/Cosmetic;
+	public final fun getUuid ()Ljava/util/UUID;
+	public final fun setCosmetic (Lorg/blackaddons/api/cosmetics/Cosmetic;)V
+}
+
 public final class org/blackaddons/api/event/render/PlayerVisibilityEvent : org/blackaddons/api/event/Event, org/blackaddons/api/event/Cancellable {
 	public fun <init> (Ljava/util/UUID;Ljava/lang/String;DDDZ)V
 	public synthetic fun <init> (Ljava/util/UUID;Ljava/lang/String;DDDZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1906,7 +1920,7 @@ public class org/blackaddons/api/feature/Feature : org/blackaddons/api/feature/M
 	public static synthetic fun hudElement$default (Lorg/blackaddons/api/feature/Feature;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLorg/blackaddons/api/hud/AnchorX;Lorg/blackaddons/api/hud/AnchorY;FFFLorg/blackaddons/api/ui/theme/FontChoice;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/blackaddons/api/hud/HudElement;
 	public fun init ()V
 	public final fun initialize ()V
-	public final fun isAlwaysActive ()Z
+	public fun isAlwaysActive ()Z
 	public final fun isResettable ()Z
 	public final fun isRunning ()Z
 	public fun keybind (Ljava/lang/String;ILorg/blackaddons/api/input/InputType;Ljava/lang/String;)Lorg/blackaddons/api/feature/settings/impl/KeybindSetting;
@@ -2406,6 +2420,11 @@ public final class org/blackaddons/api/gui/ContainerOverlay$DefaultImpls {
 
 public abstract interface class org/blackaddons/api/gui/ContainerOverlayRegistry {
 	public abstract fun register (Lorg/blackaddons/api/gui/ContainerOverlay;)V
+	public fun unregister (Lorg/blackaddons/api/gui/ContainerOverlay;)V
+}
+
+public final class org/blackaddons/api/gui/ContainerOverlayRegistry$DefaultImpls {
+	public static fun unregister (Lorg/blackaddons/api/gui/ContainerOverlayRegistry;Lorg/blackaddons/api/gui/ContainerOverlay;)V
 }
 
 public final class org/blackaddons/api/gui/GuiBox {
