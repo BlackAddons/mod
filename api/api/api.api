@@ -8358,6 +8358,8 @@ public abstract interface class org/blackaddons/api/world/WorldHost {
 	public fun rotateProperties (Ljava/lang/String;Ljava/util/Map;I)Ljava/util/Map;
 	public fun skullOwnerId (III)Ljava/lang/String;
 	public fun snapshot (Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
+	public fun spawnParticle (Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
+	public static synthetic fun spawnParticle$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;ILjava/lang/Object;)V
 }
 
 public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
@@ -8381,6 +8383,8 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 	public static fun rotateProperties (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;Ljava/util/Map;I)Ljava/util/Map;
 	public static fun skullOwnerId (Lorg/blackaddons/api/world/WorldHost;III)Ljava/lang/String;
 	public static fun snapshot (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
+	public static fun spawnParticle (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
+	public static synthetic fun spawnParticle$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;ILjava/lang/Object;)V
 }
 
 public abstract interface class org/blackaddons/api/world/WorldRenderer {

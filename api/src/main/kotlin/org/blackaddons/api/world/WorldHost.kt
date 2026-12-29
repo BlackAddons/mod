@@ -97,6 +97,21 @@ interface WorldHost {
     /** Sorted, e.g. `"minecraft:flame"`. */
     val registeredParticleIds: List<String>
 
+    /**
+     * Shows a particle, speed in blocks per tick. `minecraft:dust` won't show cuz it needs extra data, 
+	 * i cba (at least rn). Don't spawn a type from its own `ParticleSpawnEvent`, it won't stop.
+     */
+    fun spawnParticle(
+        id: String,
+        x: Double,
+        y: Double,
+        z: Double,
+        vx: Double = 0.0,
+        vy: Double = 0.0,
+        vz: Double = 0.0,
+        lifetimeTicks: Int? = null,
+    ) {}
+
     /** Creative tab order. */
     val registeredBlocks: List<BlockCatalogEntry> get() = emptyList()
 

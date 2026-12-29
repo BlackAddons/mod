@@ -5,9 +5,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.SectionPos
+import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
+import net.minecraft.resources.Identifier
 import net.minecraft.util.datafix.fixes.BlockStateData
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.Entity
@@ -223,6 +225,19 @@ abstract class AbstractMinecraftWorld : WorldHost {
         get() = readOnClient {
             BuiltInRegistries.PARTICLE_TYPE.keySet().map { it.toString() }.sorted()
         }
+
+    override fun spawnParticle(
+        id: String, x: Double, y: Double, z: Double, vx: Double, vy: Double, vz: Double, lifetimeTicks: Int?,
+    ) {
+        val type = Identifier.tryParse(id)?.let(BuiltInRegistries.PARTICLE_TYPE::getValue) as? SimpleParticleType ?: return
+        onClient { mc ->
+            if (mc.level == null) return@onClient
+            val particle = mc.particleEngine.createParticle(type, x, y, z, vx, vy, vz) ?: return@onClient
+            // Cherry leaves and couple of other particles have a speed multiplier baked in, soooo... i'll fix it later.
+            if (vx != 0.0 || vy != 0.0 || vz != 0.0) particle.setParticleSpeed(vx, vy, vz)
+            lifetimeTicks?.let(particle::setLifetime)
+        }
+    }
 
     override val registeredBlocks: List<BlockCatalogEntry>
         get() = readOnClient(::blockCatalog)
