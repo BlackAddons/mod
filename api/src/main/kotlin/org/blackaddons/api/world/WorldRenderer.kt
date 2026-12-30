@@ -104,4 +104,14 @@ interface WorldRenderer {
         throughBlocks: Boolean = true,
         depthPriority: Boolean = false,
     )
+
+    /**
+     * Begins a post-process bloom glow scope: geometry submitted until [endGlow] also feeds the soft Gaussian
+     * bloom pass composited additively over the scene. [radius] scales blur spread (default `1.0`), [intensity]
+     * scales brightness (default `1.0`).
+     */
+    fun beginGlow(radius: Float = 1.0f, intensity: Float = 1.0f) {}
+
+    /** Ends the current glow scope opened by [beginGlow]. */
+    fun endGlow() {}
 }

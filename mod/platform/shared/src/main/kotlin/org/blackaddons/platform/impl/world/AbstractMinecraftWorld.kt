@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.entity.SkullBlockEntity
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 import org.blackaddons.api.event.world.EntitySnapshot
 import org.blackaddons.api.player.BlockFace
@@ -179,6 +180,48 @@ abstract class AbstractMinecraftWorld : WorldHost {
     override fun entityBox(uuid: UUID): Box3d? = readOnClient {
         val box = mc.level?.getEntity(uuid)?.boundingBox ?: return@readOnClient null
         Box3d(Vec3d(box.minX, box.minY, box.minZ), Vec3d(box.maxX, box.maxY, box.maxZ))
+    }
+
+    override fun entityRenderBox(uuid: UUID, tickDelta: Float): Box3d? = readOnClient {
+        val entity = mc.level?.getEntity(uuid) ?: return@readOnClient null
+        val pos = entity.getPosition(tickDelta)
+        val dx = pos.x - entity.x
+        val dy = pos.y - entity.y
+        val dz = pos.z - entity.z
+        val box = entity.boundingBox
+        Box3d(
+            Vec3d(box.minX + dx, box.minY + dy, box.minZ + dz),
+            Vec3d(box.maxX + dx, box.maxY + dy, box.maxZ + dz),
+        )
+    }
+
+    override fun entityHealth(uuid: UUID): Pair<Float, Float>? = readOnClient {
+        val living = mc.level?.getEntity(uuid) as? LivingEntity ?: return@readOnClient null
+        living.health to living.maxHealth
+    }
+
+    override val crosshairEntity: EntitySnapshot?
+        get() = readOnClient {
+            val hit = mc.hitResult as? EntityHitResult ?: return@readOnClient null
+            EntitySnapshots.of(hit.entity)
+        }
+
+    override fun setEntityOutlines(owner: Any, outlines: Map<UUID, Int>) {
+        EntityOutlines.set(owner, outlines)
+    }
+
+    override fun setEntityOutlines(
+        owner: Any,
+        outlines: Map<UUID, Int>,
+        glow: Boolean,
+        glowRadius: Float,
+        glowIntensity: Float,
+    ) {
+        EntityOutlines.set(owner, outlines, glow, glowRadius, glowIntensity)
+    }
+
+    override fun clearEntityOutlines(owner: Any) {
+        EntityOutlines.clear(owner)
     }
 
     override fun playerUuid(name: String): UUID? = readOnClient {

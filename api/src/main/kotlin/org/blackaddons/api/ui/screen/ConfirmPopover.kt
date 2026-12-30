@@ -1,5 +1,6 @@
 package org.blackaddons.api.ui.screen
 
+import org.blackaddons.api.ui.layout.Rect
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.ui.theme.TextStyle
@@ -36,6 +37,8 @@ class ConfirmPopover(
 
     private val cancelButton = widgets.add(Button(cancelLabel) { UiManager.pop() })
 
+    private var centerBounds: Rect? = null
+
     override fun render(mouseX: Float, mouseY: Float, deltaTicks: Float) {
         // Prompt width is capped so it wraps; buttons aren't, so labels never clip.
         val textW = Render.textWidth(message, Theme.FONT_SMALL, Fonts.regular).coerceAtMost(MAX_TEXT_W)
@@ -46,7 +49,8 @@ class ConfirmPopover(
         val textH = lines.size * lineH
         val w = contentW + Theme.PADDING * 2f
         val h = Theme.PADDING * 2f + textH + Theme.PADDING + BUTTON_H
-        placeUnder(anchorX, anchorY, anchorW, anchorH, w, h, GAP)
+        val centered = centerBounds
+        if (centered != null) placeCenteredIn(centered, w, h) else placeUnder(anchorX, anchorY, anchorW, anchorH, w, h, GAP)
 
         // Click-away dismisses, never confirms.
         drawCard(rise = RISE) {
@@ -66,11 +70,37 @@ class ConfirmPopover(
         }
     }
 
-    private companion object {
+    companion object {
         /** Longer prompts wrap. */
-        const val MAX_TEXT_W = 150f
-        const val BUTTON_H = 20f
-        const val GAP = 4f
-        const val RISE = 4f
+        private const val MAX_TEXT_W = 150f
+        private const val BUTTON_H = 20f
+        private const val GAP = 4f
+        private const val RISE = 4f
+
+        /** Centers a lightweight confirmation popover inside [parent]'s card (no fullscreen dim). */
+        fun over(
+            parent: ModalPanel,
+            message: String = tr("sure", "Are you sure?"),
+            confirmLabel: String = tr("confirm", "Confirm"),
+            cancelLabel: String = tr("cancel", "Cancel"),
+            danger: Boolean = true,
+            onConfirm: () -> Unit,
+        ): ConfirmPopover = over(parent.panelBounds, message, confirmLabel, cancelLabel, danger, onConfirm)
+
+        /** Centers a lightweight confirmation popover inside [bounds] (no fullscreen dim). */
+        fun over(
+            bounds: Rect,
+            message: String = tr("sure", "Are you sure?"),
+            confirmLabel: String = tr("confirm", "Confirm"),
+            cancelLabel: String = tr("cancel", "Cancel"),
+            danger: Boolean = true,
+            onConfirm: () -> Unit,
+        ): ConfirmPopover = ConfirmPopover(
+            message = message,
+            confirmLabel = confirmLabel,
+            cancelLabel = cancelLabel,
+            danger = danger,
+            onConfirm = onConfirm,
+        ).apply { centerBounds = bounds }
     }
 }

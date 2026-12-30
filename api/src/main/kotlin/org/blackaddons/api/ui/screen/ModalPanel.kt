@@ -2,6 +2,7 @@ package org.blackaddons.api.ui.screen
 
 import org.blackaddons.api.input.Keys
 import org.blackaddons.api.ui.anim.Animation
+import org.blackaddons.api.ui.layout.Rect
 import org.blackaddons.api.ui.layout.hit
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Fonts
@@ -11,6 +12,7 @@ import org.blackaddons.api.ui.theme.Theme.withAlpha
 import org.blackaddons.api.ui.widget.Button
 import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.ui.widget.text.AnimatedText
+import org.blackaddons.api.util.I18n
 
 /**
  * Centered card over a dimmed screen. Subclasses fill the content rect in [renderContent], footer included.
@@ -75,6 +77,19 @@ abstract class ModalPanel(private val title: String) : Panel() {
         private set
     protected var panelH = 0f
         private set
+
+    /** Snapshot of this modal's outer card bounds (valid after [render]). */
+    val panelBounds: Rect
+        get() = Rect().apply { set(panelX, panelY, panelW, panelH) }
+
+    /** Opens a lightweight [ConfirmPopover] centered over this modal (no fullscreen dim). */
+    protected fun confirm(
+        message: String,
+        confirmLabel: String = I18n.trOr("blackaddons.confirm.confirm", "Confirm"),
+        cancelLabel: String = I18n.trOr("blackaddons.confirm.cancel", "Cancel"),
+        danger: Boolean = true,
+        onConfirm: () -> Unit,
+    ) = UiManager.push(ConfirmPopover.over(this, message, confirmLabel, cancelLabel, danger, onConfirm))
 
     private val entrance = Animation(durationMs = Theme.ANIM_NORMAL.toLong())
 

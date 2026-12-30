@@ -6206,9 +6206,17 @@ public final class org/blackaddons/api/ui/screen/ConfirmModal : org/blackaddons/
 }
 
 public final class org/blackaddons/api/ui/screen/ConfirmPopover : org/blackaddons/api/ui/screen/Popover {
+	public static final field Companion Lorg/blackaddons/api/ui/screen/ConfirmPopover$Companion;
 	public fun <init> (FFFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
 	public synthetic fun <init> (FFFFLjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun render (FFF)V
+}
+
+public final class org/blackaddons/api/ui/screen/ConfirmPopover$Companion {
+	public final fun over (Lorg/blackaddons/api/ui/layout/Rect;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Lorg/blackaddons/api/ui/screen/ConfirmPopover;
+	public final fun over (Lorg/blackaddons/api/ui/screen/ModalPanel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)Lorg/blackaddons/api/ui/screen/ConfirmPopover;
+	public static synthetic fun over$default (Lorg/blackaddons/api/ui/screen/ConfirmPopover$Companion;Lorg/blackaddons/api/ui/layout/Rect;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/ui/screen/ConfirmPopover;
+	public static synthetic fun over$default (Lorg/blackaddons/api/ui/screen/ConfirmPopover$Companion;Lorg/blackaddons/api/ui/screen/ModalPanel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lorg/blackaddons/api/ui/screen/ConfirmPopover;
 }
 
 public final class org/blackaddons/api/ui/screen/ContextMenu : org/blackaddons/api/ui/screen/Popover {
@@ -6279,6 +6287,8 @@ public abstract class org/blackaddons/api/ui/screen/ModalPanel : org/blackaddons
 	public static final field FOOTER_GAP F
 	public static final field FOOTER_H F
 	public fun <init> (Ljava/lang/String;)V
+	protected final fun confirm (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;)V
+	public static synthetic fun confirm$default (Lorg/blackaddons/api/ui/screen/ModalPanel;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)V
 	protected fun contentClicked (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
 	protected final fun fitHeight (FFF)F
 	public static synthetic fun fitHeight$default (Lorg/blackaddons/api/ui/screen/ModalPanel;FFFILjava/lang/Object;)F
@@ -6293,6 +6303,7 @@ public abstract class org/blackaddons/api/ui/screen/ModalPanel : org/blackaddons
 	protected final fun getContentY ()F
 	protected final fun getFooterTop ()F
 	public fun getModalTitle ()Ljava/lang/String;
+	public final fun getPanelBounds ()Lorg/blackaddons/api/ui/layout/Rect;
 	protected final fun getPanelH ()F
 	protected fun getPanelHeight ()F
 	protected final fun getPanelW ()F
@@ -6343,10 +6354,26 @@ public abstract class org/blackaddons/api/ui/screen/Popover : org/blackaddons/ap
 	protected final fun getCard ()Lorg/blackaddons/api/ui/layout/Rect;
 	public fun getShowsBelow ()Z
 	public fun mouseClicked (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
+	protected final fun placeCenteredIn (Lorg/blackaddons/api/ui/layout/Rect;FF)V
 	protected final fun placeUnder (FFFFFFF)V
 }
 
 protected final class org/blackaddons/api/ui/screen/Popover$Companion {
+}
+
+public class org/blackaddons/api/ui/screen/ShareModal : org/blackaddons/api/ui/screen/ModalPanel {
+	public static final field Companion Lorg/blackaddons/api/ui/screen/ShareModal$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun contentClicked (Lorg/blackaddons/api/ui/widget/MouseButtonInput;)Z
+	protected fun getPanelHeight ()F
+	protected fun getPanelWidth ()F
+	protected fun renderContent (FF)V
+}
+
+public final class org/blackaddons/api/ui/screen/ShareModal$Companion {
+	public final fun show (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun show$default (Lorg/blackaddons/api/ui/screen/ShareModal$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
 }
 
 public final class org/blackaddons/api/ui/screen/Tooltip {
@@ -6402,6 +6429,16 @@ public final class org/blackaddons/api/ui/screen/UiManager {
 	public final fun replaceTop (Lorg/blackaddons/api/ui/screen/Panel;)V
 	public final fun resume ()V
 	public final fun suspend ()V
+}
+
+public final class org/blackaddons/api/ui/screen/WorldPicker {
+	public static final field INSTANCE Lorg/blackaddons/api/ui/screen/WorldPicker;
+	public final fun block (DLjava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun block$default (Lorg/blackaddons/api/ui/screen/WorldPicker;DLjava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public final fun cancel ()V
+	public final fun entity (DLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun entity$default (Lorg/blackaddons/api/ui/screen/WorldPicker;DLjava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun isActive ()Z
 }
 
 public final class org/blackaddons/api/ui/screen/color/ColorPickerScreen : org/blackaddons/api/ui/screen/ModalPanel {
@@ -8355,10 +8392,14 @@ public abstract interface class org/blackaddons/api/world/WorldHost {
 	public fun blockProperty (IIILjava/lang/String;)Ljava/lang/String;
 	public fun blockStateProperties (Ljava/lang/String;)Ljava/util/List;
 	public fun chunkSnapshot (II)Lorg/blackaddons/api/world/TerrainSnapshot;
+	public fun clearEntityOutlines (Ljava/lang/Object;)V
 	public fun collides (Lorg/blackaddons/api/world/Box3d;)Z
 	public abstract fun entitiesNear (DDDD)Ljava/util/List;
 	public abstract fun entityBox (Ljava/util/UUID;)Lorg/blackaddons/api/world/Box3d;
+	public fun entityHealth (Ljava/util/UUID;)Lkotlin/Pair;
+	public fun entityRenderBox (Ljava/util/UUID;F)Lorg/blackaddons/api/world/Box3d;
 	public fun flattenLegacyBlock (Ljava/lang/String;)Lorg/blackaddons/api/world/BlockPlacement;
+	public fun getCrosshairEntity ()Lorg/blackaddons/api/event/world/EntitySnapshot;
 	public abstract fun getDayTime ()J
 	public abstract fun getDimensionId ()Ljava/lang/String;
 	public abstract fun getGameTime ()J
@@ -8381,6 +8422,9 @@ public abstract interface class org/blackaddons/api/world/WorldHost {
 	public fun redrawChunk (II)V
 	public fun redrawWorld ()V
 	public fun rotateProperties (Ljava/lang/String;Ljava/util/Map;I)Ljava/util/Map;
+	public fun setEntityOutlines (Ljava/lang/Object;Ljava/util/Map;)V
+	public fun setEntityOutlines (Ljava/lang/Object;Ljava/util/Map;ZFF)V
+	public static synthetic fun setEntityOutlines$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/Object;Ljava/util/Map;ZFFILjava/lang/Object;)V
 	public fun skullOwnerId (III)Ljava/lang/String;
 	public fun snapshot (Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
 	public fun spawnParticle (Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
@@ -8394,8 +8438,12 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 	public static fun blockProperty (Lorg/blackaddons/api/world/WorldHost;IIILjava/lang/String;)Ljava/lang/String;
 	public static fun blockStateProperties (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;)Ljava/util/List;
 	public static fun chunkSnapshot (Lorg/blackaddons/api/world/WorldHost;II)Lorg/blackaddons/api/world/TerrainSnapshot;
+	public static fun clearEntityOutlines (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/Object;)V
 	public static fun collides (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/Box3d;)Z
+	public static fun entityHealth (Lorg/blackaddons/api/world/WorldHost;Ljava/util/UUID;)Lkotlin/Pair;
+	public static fun entityRenderBox (Lorg/blackaddons/api/world/WorldHost;Ljava/util/UUID;F)Lorg/blackaddons/api/world/Box3d;
 	public static fun flattenLegacyBlock (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;)Lorg/blackaddons/api/world/BlockPlacement;
+	public static fun getCrosshairEntity (Lorg/blackaddons/api/world/WorldHost;)Lorg/blackaddons/api/event/world/EntitySnapshot;
 	public static fun getRegisteredBlocks (Lorg/blackaddons/api/world/WorldHost;)Ljava/util/List;
 	public static fun itemFrames (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/Box3d;)Ljava/util/List;
 	public static fun mirrorProperties (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;Ljava/util/Map;Z)Ljava/util/Map;
@@ -8407,6 +8455,9 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 	public static fun redrawChunk (Lorg/blackaddons/api/world/WorldHost;II)V
 	public static fun redrawWorld (Lorg/blackaddons/api/world/WorldHost;)V
 	public static fun rotateProperties (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;Ljava/util/Map;I)Ljava/util/Map;
+	public static fun setEntityOutlines (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/Object;Ljava/util/Map;)V
+	public static fun setEntityOutlines (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/Object;Ljava/util/Map;ZFF)V
+	public static synthetic fun setEntityOutlines$default (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/Object;Ljava/util/Map;ZFFILjava/lang/Object;)V
 	public static fun skullOwnerId (Lorg/blackaddons/api/world/WorldHost;III)Ljava/lang/String;
 	public static fun snapshot (Lorg/blackaddons/api/world/WorldHost;Lorg/blackaddons/api/world/BlockPos3;Lorg/blackaddons/api/world/BlockPos3;)Lorg/blackaddons/api/world/TerrainSnapshot;
 	public static fun spawnParticle (Lorg/blackaddons/api/world/WorldHost;Ljava/lang/String;DDDDDDLjava/lang/Integer;)V
@@ -8417,12 +8468,15 @@ public final class org/blackaddons/api/world/WorldHost$DefaultImpls {
 public abstract interface class org/blackaddons/api/world/WorldRenderer {
 	public abstract fun beacon (DDLjava/awt/Color;DDZ)V
 	public static synthetic fun beacon$default (Lorg/blackaddons/api/world/WorldRenderer;DDLjava/awt/Color;DDZILjava/lang/Object;)V
+	public fun beginGlow (FF)V
+	public static synthetic fun beginGlow$default (Lorg/blackaddons/api/world/WorldRenderer;FFILjava/lang/Object;)V
 	public abstract fun boxEdges (DDDDDDLjava/awt/Color;FZZ)V
 	public static synthetic fun boxEdges$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;FZZILjava/lang/Object;)V
 	public abstract fun cone (DDDDDFILkotlin/jvm/functions/Function1;ZZ)V
 	public static synthetic fun cone$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDFILkotlin/jvm/functions/Function1;ZZILjava/lang/Object;)V
 	public fun distantBoxEdges (DDDDDDLjava/awt/Color;F)V
 	public static synthetic fun distantBoxEdges$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;FILjava/lang/Object;)V
+	public fun endGlow ()V
 	public abstract fun filledBox (DDDDDDLjava/awt/Color;ZZ)V
 	public static synthetic fun filledBox$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;ZZILjava/lang/Object;)V
 	public abstract fun filledCylinder (DDDDDLjava/awt/Color;ZZ)V
@@ -8440,10 +8494,13 @@ public abstract interface class org/blackaddons/api/world/WorldRenderer {
 
 public final class org/blackaddons/api/world/WorldRenderer$DefaultImpls {
 	public static synthetic fun beacon$default (Lorg/blackaddons/api/world/WorldRenderer;DDLjava/awt/Color;DDZILjava/lang/Object;)V
+	public static fun beginGlow (Lorg/blackaddons/api/world/WorldRenderer;FF)V
+	public static synthetic fun beginGlow$default (Lorg/blackaddons/api/world/WorldRenderer;FFILjava/lang/Object;)V
 	public static synthetic fun boxEdges$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;FZZILjava/lang/Object;)V
 	public static synthetic fun cone$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDFILkotlin/jvm/functions/Function1;ZZILjava/lang/Object;)V
 	public static fun distantBoxEdges (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;F)V
 	public static synthetic fun distantBoxEdges$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;FILjava/lang/Object;)V
+	public static fun endGlow (Lorg/blackaddons/api/world/WorldRenderer;)V
 	public static synthetic fun filledBox$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDDLjava/awt/Color;ZZILjava/lang/Object;)V
 	public static synthetic fun filledCylinder$default (Lorg/blackaddons/api/world/WorldRenderer;DDDDDLjava/awt/Color;ZZILjava/lang/Object;)V
 	public static fun isVisible (Lorg/blackaddons/api/world/WorldRenderer;DDDDDD)Z

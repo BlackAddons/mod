@@ -77,6 +77,35 @@ interface WorldHost {
     /** Null when not loaded. */
     fun entityBox(uuid: UUID): Box3d?
 
+    /** Frame-interpolated bounding box for smooth rendering; falls back to [entityBox]. */
+    fun entityRenderBox(uuid: UUID, tickDelta: Float): Box3d? = entityBox(uuid)
+
+    /** Live `(health, maxHealth)` for living entities; null if absent or non-living. */
+    fun entityHealth(uuid: UUID): Pair<Float, Float>? = null
+
+    /** Entity currently under the player's crosshair, or null. */
+    val crosshairEntity: EntitySnapshot? get() = null
+
+    /**
+     * Replaces all vanilla model outline colors owned by [owner] (`uuid -> RGB`). Empty map clears [owner]'s entries.
+     * Call [clearEntityOutlines] on disable or addon unload.
+     */
+    fun setEntityOutlines(owner: Any, outlines: Map<UUID, Int>) {}
+
+    /**
+     * Same as [setEntityOutlines], optionally enabling post-process soft bloom glow on the rendered entity outlines.
+     */
+    fun setEntityOutlines(
+        owner: Any,
+        outlines: Map<UUID, Int>,
+        glow: Boolean,
+        glowRadius: Float = 1.0f,
+        glowIntensity: Float = 1.0f,
+    ) = setEntityOutlines(owner, outlines)
+
+    /** Removes every vanilla model outline registered by [owner]. */
+    fun clearEntityOutlines(owner: Any) {}
+
     /** A loaded player entity by account name, ignoring case; null when not loaded. */
     fun playerUuid(name: String): UUID? = null
 

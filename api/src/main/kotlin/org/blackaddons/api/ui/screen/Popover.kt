@@ -37,6 +37,15 @@ abstract class Popover : Panel() {
         card.set(x, y, w, h)
     }
 
+    /** Centers the card inside [bounds], clamped to the screen. */
+    protected fun placeCenteredIn(bounds: Rect, w: Float, h: Float) {
+        val screenW = UiManager.screenWidth
+        val screenH = UiManager.screenHeight
+        val x = (bounds.x + (bounds.w - w) / 2f).coerceIn(MARGIN, maxOf(MARGIN, screenW - w - MARGIN))
+        val y = (bounds.y + (bounds.h - h) / 2f).coerceIn(MARGIN, maxOf(MARGIN, screenH - h - MARGIN))
+        card.set(x, y, w, h)
+    }
+
     /** Fades the card in while it rises by [rise] px, draws its background and border, then draws [content]. */
     protected fun drawCard(
         rise: Float = 0f,
@@ -51,7 +60,8 @@ abstract class Popover : Panel() {
         Render.push()
         Render.translate(0f, (1f - progress) * rise)
         try {
-            Render.rect(card, Theme.BACKGROUND, radius)
+            // Nearly opaque: popovers have no dim and sit directly over live panels.
+            Render.rect(card, Theme.BACKGROUND.withAlpha(CARD_ALPHA), radius)
             Render.hollowRect(card, borderWidth, border, radius)
             content()
         } finally {
@@ -69,5 +79,6 @@ abstract class Popover : Panel() {
     protected companion object {
         /** The gap between the screen edge and the card. */
         const val MARGIN = 4f
+        private const val CARD_ALPHA = 246
     }
 }

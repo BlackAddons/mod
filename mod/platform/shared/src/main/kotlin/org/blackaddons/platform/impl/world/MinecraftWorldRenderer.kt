@@ -42,8 +42,13 @@ object MinecraftWorldRenderer : WorldRenderer {
     private val FILLED = WorldRenderLayers.FILLED
     private val FILLED_DEPTH_BIASED = WorldRenderLayers.FILLED_DEPTH_BIASED
     private val FILLED_THROUGH = WorldRenderLayers.FILLED_THROUGH
+    private val LINES_GLOW_THROUGH = WorldRenderLayers.LINES_GLOW_THROUGH
+    private val FILLED_GLOW_THROUGH = WorldRenderLayers.FILLED_GLOW_THROUGH
 
     private var current: LevelRenderContext? = null
+    private var glowDepth = 0
+    private var glowRadius = 1.0f
+    private var glowIntensity = 1.0f
 
     // Render thread only: off-thread appends tear vertices or throw, so we drop them (same as BlackSkija).
     private val frame: LevelRenderContext? get() = current?.takeIf { RenderSystem.isOnRenderThread() }
@@ -52,13 +57,27 @@ object MinecraftWorldRenderer : WorldRenderer {
 
     fun beginFrame(ctx: LevelRenderContext) {
         current = ctx
+        glowDepth = 0
     }
 
     fun endFrame() {
+        glowDepth = 0
         val ctx = current
         text.flush(ctx)
         ctx?.endWorldPass()
         current = null
+    }
+
+    override fun beginGlow(radius: Float, intensity: Float) {
+        if (glowDepth == 0) {
+            glowRadius = radius
+            glowIntensity = intensity
+        }
+        glowDepth++
+    }
+
+    override fun endGlow() {
+        if (glowDepth > 0) glowDepth--
     }
 
     override fun line(
@@ -318,6 +337,14 @@ object MinecraftWorldRenderer : WorldRenderer {
         val pos = ctx.levelState().cameraRenderState.pos
         val cam = Cam(pos.x, pos.y, pos.z)
         ctx.drawGeometry(rt, stack) { pose, buf -> emit(pose, buf, cam) }
+        if (glowDepth > 0) {
+            val isLine = rt === LINES || rt === LINES_DEPTH_BIASED || rt === LINES_THROUGH
+            val glowRt = if (isLine) LINES_GLOW_THROUGH else FILLED_GLOW_THROUGH
+            if (glowRt !== rt) {
+                ctx.drawGeometry(glowRt, stack) { pose, buf -> emit(pose, buf, cam) }
+                WorldBloomPost.markGeometryGlow(glowRadius, glowIntensity)
+            }
+        }
     }
 
     private fun lineLayer(throughBlocks: Boolean, depthPriority: Boolean): RenderType =

@@ -36,6 +36,13 @@ internal object WorldRenderLayers {
         filledBuilder().withDepthStencilState(NO_DEPTH)
     })
 
+    val LINES_GLOW_THROUGH: RenderType = glowLayer("ba_lines_glow_through", pipeline("lines_glow_through") {
+        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET).withDepthStencilState(NO_DEPTH)
+    })
+    val FILLED_GLOW_THROUGH: RenderType = glowLayer("ba_filled_glow_through", pipeline("filled_glow_through") {
+        filledBuilder().withDepthStencilState(NO_DEPTH)
+    })
+
 
     private fun filledBuilder(): RenderPipeline.Builder =
         RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -48,4 +55,10 @@ internal object WorldRenderLayers {
 
     private fun layer(name: String, pipeline: RenderPipeline): RenderType =
         RenderType.create(name, RenderSetup.builder(pipeline).createRenderSetup())
+
+    private fun glowLayer(name: String, pipeline: RenderPipeline): RenderType =
+        RenderType.create(
+            name,
+            RenderSetup.builder(pipeline).setOutputTarget(WorldBloomPost.OUTPUT_TARGET).createRenderSetup(),
+        )
 }

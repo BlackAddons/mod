@@ -44,16 +44,22 @@ internal class ChromaControls(
     private var toggleX = 0f; private var toggleY = 0f
     private val toggleW = 30f; private val toggleH = 16f
     private var speedX = 0f; private var speedY = 0f; private var speedW = 0f; private val speedH = 6f
+    private val thumbInset = speedH + 1f
     private var modeAllX = 0f; private var modeByX = 0f; private var modeY = 0f
     private var modePillW = 0f; private val modeH = 18f
     private var draggingSpeed = false
 
-    // Full block for a text color with chroma on, else compact.
-    private val expandedH = 104f
+    // Compact toggle when off; speed slider appears when chroma is on; mode pills for text colors.
+    private val offH = 34f
     private val collapsedH = 64f
+    private val expandedH = 104f
 
     /** The picker adds it to its own height. */
-    fun blockHeight(): Float = if (chroma && supportsPerCharMode) expandedH else collapsedH
+    fun blockHeight(): Float = when {
+        !chroma -> offH
+        supportsPerCharMode -> expandedH
+        else -> collapsedH
+    }
 
     /** From the picker's Reset button. */
     fun reset(chroma: Boolean, speed: Float, mode: ChromaMode) {
@@ -76,15 +82,16 @@ internal class ChromaControls(
             TextStyle.BODY_PRIMARY_MEDIUM,
         )
 
+        if (!chroma) return
+
         speedX = x
         speedY = y + toggleH + 18f
         speedW = w
-        val labelColor = if (chroma) Theme.TEXT_SECONDARY else Theme.TEXT_MUTED
         Render.text(
             tr("speed", "Speed"),
             speedX,
             speedY - Theme.FONT_SMALL - 4f,
-            Theme.FONT_SMALL, labelColor, Fonts.regular,
+            Theme.FONT_SMALL, Theme.TEXT_SECONDARY, Fonts.regular,
         )
         val valueText = "%.2f×".format(Locale.ROOT, speed)
         val vtw = Render.textWidth(valueText, Theme.FONT_SMALL, Fonts.regular)
@@ -92,18 +99,20 @@ internal class ChromaControls(
             valueText,
             speedX + speedW - vtw,
             speedY - Theme.FONT_SMALL - 4f,
-            Theme.FONT_SMALL, labelColor, Fonts.regular,
+            Theme.FONT_SMALL, Theme.TEXT_SECONDARY, Fonts.regular,
         )
 
-        val targetT = if (draggingSpeed && speedW > 0f) {
-            ((mouseX - speedX) / speedW).coerceIn(0f, 1f)
+        val trackX = speedX + thumbInset
+        val trackW = (speedW - thumbInset * 2f).coerceAtLeast(1f)
+        val targetT = if (draggingSpeed) {
+            ((mouseX - trackX) / trackW).coerceIn(0f, 1f)
         } else {
             speedToFraction(speed)
         }
         val frac = speedFill.get(targetT)
-        Render.slider(speedX, speedY, speedW, speedH, frac, active = chroma, trackColor = Theme.SURFACE_ACTIVE)
+        Render.slider(trackX, speedY, trackW, speedH, frac, active = true, trackColor = Theme.SURFACE_ACTIVE)
 
-        if (chroma && supportsPerCharMode) {
+        if (supportsPerCharMode) {
             val gap = 8f
             modeY = speedY + speedH + 18f
             modePillW = (w - gap) / 2f
@@ -139,7 +148,7 @@ internal class ChromaControls(
                 onChange(chroma, speed, mode)
                 return true
             }
-            hit(mx, my, speedX, speedY - 5f, speedW, speedH + 14f) -> {
+            chroma && hit(mx, my, speedX, speedY - 5f, speedW, speedH + 14f) -> {
                 draggingSpeed = true
                 updateSpeed(mx)
                 return true
@@ -172,7 +181,9 @@ internal class ChromaControls(
     }
 
     private fun updateSpeed(mx: Float) {
-        speed = fractionToSpeed((mx - speedX) / speedW)
+        val trackX = speedX + thumbInset
+        val trackW = (speedW - thumbInset * 2f).coerceAtLeast(1f)
+        speed = fractionToSpeed((mx - trackX) / trackW)
         onChange(chroma, speed, mode)
     }
 

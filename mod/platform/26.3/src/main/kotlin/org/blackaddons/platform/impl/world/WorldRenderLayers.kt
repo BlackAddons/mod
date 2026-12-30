@@ -46,6 +46,9 @@ internal object WorldRenderLayers {
         oit("filled_through_walls", oitFilledBuilder(), NO_DEPTH),
     )
 
+    val LINES_GLOW_THROUGH: RenderType get() = LINES_THROUGH
+    val FILLED_GLOW_THROUGH: RenderType get() = FILLED_THROUGH
+
 
     private fun linesBuilder(): RenderPipeline.Builder =
         RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)

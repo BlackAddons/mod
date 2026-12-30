@@ -37,6 +37,9 @@ internal object WorldRenderLayers {
     val FILLED_DEPTH_BIASED: RenderType = layer("ba_filled_depth_biased", "filled_depth_biased", ::filledBuilder, DEPTH_BIAS, DEPTH_BIAS)
     val FILLED_THROUGH: RenderType = layer("ba_filled_through", "filled_through_walls", ::filledBuilder, NO_DEPTH, NO_DEPTH)
 
+    val LINES_GLOW_THROUGH: RenderType get() = LINES_THROUGH
+    val FILLED_GLOW_THROUGH: RenderType get() = FILLED_THROUGH
+
     private fun linesBuilder(): RenderPipeline.Builder =
         RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withBindGroupLayout(BindGroupLayouts.PROJECTION)
