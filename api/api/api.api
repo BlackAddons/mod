@@ -3885,6 +3885,7 @@ public abstract interface class org/blackaddons/api/skyblock/SkyblockHost {
 	public abstract fun getAccountId ()Ljava/lang/String;
 	public abstract fun getDungeonFloor ()Lorg/blackaddons/api/skyblock/dungeon/DungeonFloor;
 	public abstract fun getInRift ()Z
+	public fun getKnownLocations ()Ljava/util/List;
 	public abstract fun getLocation ()Ljava/lang/String;
 	public abstract fun getOnSkyblock ()Z
 	public abstract fun getProfile ()Ljava/lang/String;
@@ -3893,6 +3894,7 @@ public abstract interface class org/blackaddons/api/skyblock/SkyblockHost {
 }
 
 public final class org/blackaddons/api/skyblock/SkyblockHost$DefaultImpls {
+	public static fun getKnownLocations (Lorg/blackaddons/api/skyblock/SkyblockHost;)Ljava/util/List;
 	public static fun getSidebarLines (Lorg/blackaddons/api/skyblock/SkyblockHost;)Ljava/util/List;
 	public static fun getTabLines (Lorg/blackaddons/api/skyblock/SkyblockHost;)Ljava/util/List;
 }

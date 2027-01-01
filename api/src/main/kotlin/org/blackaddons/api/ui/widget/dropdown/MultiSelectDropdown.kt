@@ -7,7 +7,9 @@ import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.ui.theme.GlassCheck
 import org.blackaddons.api.ui.theme.TextStyle
 import org.blackaddons.api.ui.theme.Theme
+import org.blackaddons.api.ui.widget.CharInput
 import org.blackaddons.api.ui.widget.InputTarget
+import org.blackaddons.api.ui.widget.KeyInput
 import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.ui.widget.MouseDragInput
 import org.blackaddons.api.ui.widget.MouseScrollInput
@@ -99,6 +101,17 @@ class MultiSelectDropdown(
 
     override fun mouseScrolled(wheel: MouseScrollInput): Boolean =
         popup.mouseScrolled(wheel)
+
+    override fun charTyped(typed: CharInput): Boolean =
+        popup.charTyped(typed, items.map { it.label })
+
+    override fun keyPressed(key: KeyInput): Boolean =
+        popup.keyPressed(key, items.size) { idx ->
+            val item = items[idx]
+            val checked = item.id !in selectedIds
+            if (checked) selectedIds.add(item.id) else selectedIds.remove(item.id)
+            onToggle?.invoke(item.id, checked)
+        }
 
     private fun drawRow(item: Item, rowX: Float, rowY: Float, rowW: Float) {
         val checked = item.id in selectedIds

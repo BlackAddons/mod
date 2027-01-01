@@ -154,8 +154,7 @@ class ContextMenu(
             item.onClick()
             return
         }
-        val box = boxes.getValue(item)
-        UiManager.replaceTop(ConfirmPopover(box.x, box.y, box.w, box.h, message = prompt, danger = item.danger, onConfirm = item.onClick))
+        UiManager.replaceTop(ConfirmPopover(UiMouse.x, UiMouse.y, 0f, 0f, message = prompt, danger = item.danger, onConfirm = item.onClick))
     }
 
     private fun heightOf(entry: Entry): Float = if (entry is Separator) SEPARATOR_H else ITEM_H

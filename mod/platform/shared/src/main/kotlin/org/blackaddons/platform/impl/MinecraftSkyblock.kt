@@ -11,6 +11,7 @@ import org.blackaddons.api.event.subscribe
 import org.blackaddons.api.skyblock.HypixelSidebar
 import org.blackaddons.api.skyblock.SkyblockHost
 import org.blackaddons.api.skyblock.dungeon.DungeonFloor
+import org.blackaddons.core.gamedata.SkyblockAreas
 import org.blackaddons.platform.util.TickCache
 
 /**
@@ -70,6 +71,9 @@ object MinecraftSkyblock : SkyblockHost {
 
     override val sidebarLines: List<String>
         get() = if (onSkyblock) sidebarLinesCache.get() else emptyList()
+
+    override val knownLocations: List<String>
+        get() = SkyblockAreas.allNames
 
     private fun sidebarObjective(): Objective? = mc.level?.scoreboard?.getDisplayObjective(DisplaySlot.SIDEBAR)
 

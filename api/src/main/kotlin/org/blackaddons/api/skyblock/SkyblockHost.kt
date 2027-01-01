@@ -26,4 +26,7 @@ interface SkyblockHost {
 
     /** Plain text. */
     val sidebarLines: List<String> get() = emptyList()
+
+    /** Known Skyblock island/area names matching [location] (e.g. `"Hub"`, `"Catacombs"`). */
+    val knownLocations: List<String> get() = emptyList()
 }

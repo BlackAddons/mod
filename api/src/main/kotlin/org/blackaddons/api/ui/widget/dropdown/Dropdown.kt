@@ -4,7 +4,9 @@ import org.blackaddons.api.ui.layout.hit
 import org.blackaddons.api.ui.render.Render
 import org.blackaddons.api.ui.theme.Fonts
 import org.blackaddons.api.ui.theme.Theme
+import org.blackaddons.api.ui.widget.CharInput
 import org.blackaddons.api.ui.widget.InputTarget
+import org.blackaddons.api.ui.widget.KeyInput
 import org.blackaddons.api.ui.widget.MouseButtonInput
 import org.blackaddons.api.ui.widget.MouseDragInput
 import org.blackaddons.api.ui.widget.MouseScrollInput
@@ -124,6 +126,18 @@ class Dropdown(maxVisibleItems: Int = 5) : PopupControl, InputTarget {
 
     override fun mouseScrolled(wheel: MouseScrollInput): Boolean =
         popup.mouseScrolled(wheel)
+
+    override fun charTyped(typed: CharInput): Boolean =
+        popup.charTyped(typed, items.map { it.label })
+
+    override fun keyPressed(key: KeyInput): Boolean =
+        popup.keyPressed(key, items.size) { idx ->
+            open = false
+            if (idx != selectedIndex) {
+                selectedIndex = idx
+                onSelect?.invoke(idx)
+            }
+        }
 
     private fun drawItem(item: Item, x: Float, y: Float, width: Float, height: Float, textColor: Color) {
         var tx = x + Theme.PADDING

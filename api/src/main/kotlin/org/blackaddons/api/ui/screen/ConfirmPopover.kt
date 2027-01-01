@@ -50,7 +50,19 @@ class ConfirmPopover(
         val w = contentW + Theme.PADDING * 2f
         val h = Theme.PADDING * 2f + textH + Theme.PADDING + BUTTON_H
         val centered = centerBounds
-        if (centered != null) placeCenteredIn(centered, w, h) else placeUnder(anchorX, anchorY, anchorW, anchorH, w, h, GAP)
+        when {
+            centered != null -> placeCenteredIn(centered, w, h)
+            anchorW == 0f && anchorH == 0f -> {
+                // Cursor-anchored: sit directly over the click so the pointer rests on the prompt text,
+                // keeping the action buttons below the cursor (no jump, no accidental double-click).
+                val screenW = UiManager.screenWidth
+                val screenH = UiManager.screenHeight
+                val x = (anchorX - w / 2f).coerceIn(MARGIN, maxOf(MARGIN, screenW - w - MARGIN))
+                val y = (anchorY - CURSOR_TOP_INSET).coerceIn(MARGIN, maxOf(MARGIN, screenH - h - MARGIN))
+                card.set(x, y, w, h)
+            }
+            else -> placeUnder(anchorX, anchorY, anchorW, anchorH, w, h, GAP)
+        }
 
         // Click-away dismisses, never confirms.
         drawCard(rise = RISE) {
@@ -74,7 +86,8 @@ class ConfirmPopover(
         /** Longer prompts wrap. */
         private const val MAX_TEXT_W = 150f
         private const val BUTTON_H = 20f
-        private const val GAP = 4f
+        private const val GAP = 6f
+        private const val CURSOR_TOP_INSET = 14f
         private const val RISE = 4f
 
         /** Centers a lightweight confirmation popover inside [parent]'s card (no fullscreen dim). */

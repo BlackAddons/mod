@@ -79,6 +79,6 @@ abstract class Popover : Panel() {
     protected companion object {
         /** The gap between the screen edge and the card. */
         const val MARGIN = 4f
-        private const val CARD_ALPHA = 246
+        private const val CARD_ALPHA = 255
     }
 }
